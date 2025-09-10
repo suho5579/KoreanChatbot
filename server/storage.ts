@@ -141,8 +141,8 @@ export class MemStorage implements IStorage {
       yardQuantity: calculations.yardQuantity.toString(),
       status: insertOrder.status || "pending",
       vendorId: insertOrder.vendorId || null,
-      estimatedCost: insertOrder.estimatedCost?.toString() || null,
-      actualCost: insertOrder.actualCost?.toString() || null,
+      estimatedCost: insertOrder.estimatedCost || null,
+      actualCost: insertOrder.actualCost || null,
       createdAt: now,
       updatedAt: now,
     };

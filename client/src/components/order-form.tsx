@@ -33,8 +33,8 @@ const formSchema = insertOrderSchema.extend({
     message: "손수건 사이즈는 50cm 또는 60cm여야 합니다"
   }),
   quantity: z.coerce.number().min(1, "수량은 1개 이상이어야 합니다"),
-  estimatedCost: z.coerce.number().optional(),
-  actualCost: z.coerce.number().optional(),
+  estimatedCost: z.coerce.string().optional(),
+  actualCost: z.coerce.string().optional(),
 });
 
 type FormData = z.infer<typeof formSchema>;
@@ -60,8 +60,8 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
       quantity: 0,
       handkerchiefSize: 50,
       vendorId: "",
-      estimatedCost: 0,
-      actualCost: 0,
+      estimatedCost: "",
+      actualCost: "",
       status: "pending"
     }
   });
@@ -282,7 +282,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormLabel>예상 비용 (원)</FormLabel>
                     <FormControl>
                       <Input 
-                        type="number" 
+                        type="text" 
                         placeholder="150000" 
                         {...field}
                         data-testid="input-estimated-cost"
@@ -300,7 +300,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormLabel>실제 비용 (원)</FormLabel>
                     <FormControl>
                       <Input 
-                        type="number" 
+                        type="text" 
                         placeholder="실제 비용 입력" 
                         {...field}
                         data-testid="input-actual-cost"
