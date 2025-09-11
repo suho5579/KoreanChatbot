@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { WorkLogForm } from "./work-log-form";
+import { BulkUpload } from "./bulk-upload";
 import { useState } from "react";
 import { isOverdue, isToday } from "@shared/schema";
 
@@ -162,14 +163,21 @@ export function WorkLogDashboard() {
           <h1 className="text-3xl font-bold text-gray-900">작업일지 대시보드</h1>
           <p className="text-gray-600 mt-1">손수건 주문 제작 현황을 한눈에 확인하세요</p>
         </div>
-        <Button 
-          onClick={() => setShowForm(true)}
-          className="bg-blue-600 hover:bg-blue-700"
-          data-testid="new-work-log-button"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          새 작업일지
-        </Button>
+        <div className="flex gap-2">
+          <Button 
+            onClick={() => setShowForm(true)}
+            className="bg-blue-600 hover:bg-blue-700"
+            data-testid="new-work-log-button"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            새 작업일지
+          </Button>
+        </div>
+      </div>
+
+      {/* 대량 업로드 */}
+      <div className="mb-8">
+        <BulkUpload />
       </div>
 
       {/* 통계 카드들 */}
