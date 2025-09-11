@@ -83,7 +83,7 @@ export class MemStorage implements IStorage {
       repeatCount = Math.ceil(quantity / 4); // 4장 per repeat
       fabricLength = repeatCount * 124; // 124cm per repeat
     } else {
-      throw new Error("Invalid handkerchief size. Must be 50 or 60.");
+      throw new Error("잘못된 손수건 사이즈입니다. 50cm 또는 60cm여야 합니다.");
     }
     
     const yardQuantity = parseFloat((fabricLength / 90).toFixed(1)); // 1 yard = 90cm

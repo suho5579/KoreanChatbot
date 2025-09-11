@@ -49,7 +49,7 @@ export default function OrderTable() {
       if (statusFilter) params.append("status", statusFilter);
       
       const response = await fetch(`/api/orders?${params.toString()}`);
-      if (!response.ok) throw new Error("Failed to fetch orders");
+      if (!response.ok) throw new Error("주문 목록을 불러올 수 없습니다");
       return response.json();
     }
   });

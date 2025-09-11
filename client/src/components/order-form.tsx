@@ -147,7 +147,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormLabel>파일명</FormLabel>
                     <FormControl>
                       <Input 
-                        placeholder="예: 회사로고_손수건.ai" 
+                        placeholder="예: 김철수_손수건" 
                         {...field}
                         data-testid="input-filename"
                       />
@@ -165,7 +165,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormControl>
                       <Input 
                         type="number" 
-                        placeholder="1000" 
+                        placeholder="수량 입력 (예: 120)" 
                         {...field}
                         data-testid="input-quantity"
                       />
@@ -256,7 +256,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                   <Select onValueChange={field.onChange} value={field.value || ""}>
                     <FormControl>
                       <SelectTrigger data-testid="select-vendor">
-                        <SelectValue placeholder="업체를 선택하세요" />
+                        <SelectValue placeholder="외주업체를 선택하세요" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -283,7 +283,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormControl>
                       <Input 
                         type="text" 
-                        placeholder="150000" 
+                        placeholder="예상 비용 입력 (예: 150000)" 
                         {...field}
                         data-testid="input-estimated-cost"
                       />
@@ -301,7 +301,7 @@ export default function OrderForm({ onOrderCreated }: OrderFormProps) {
                     <FormControl>
                       <Input 
                         type="text" 
-                        placeholder="실제 비용 입력" 
+                        placeholder="실제 지불 비용 입력" 
                         {...field}
                         data-testid="input-actual-cost"
                       />

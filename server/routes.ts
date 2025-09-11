@@ -12,7 +12,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const vendors = await storage.getVendors();
       res.json(vendors);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch vendors" });
+      res.status(500).json({ message: "업체 정보를 불러올 수 없습니다" });
     }
   });
 
@@ -32,7 +32,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(orders);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch orders" });
+      res.status(500).json({ message: "주문 목록을 불러올 수 없습니다" });
     }
   });
 
@@ -41,11 +41,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const order = await storage.getOrder(req.params.id);
       if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+        return res.status(404).json({ message: "주문을 찾을 수 없습니다" });
       }
       res.json(order);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch order" });
+      res.status(500).json({ message: "주문 정보를 불러올 수 없습니다" });
     }
   });
 
@@ -58,11 +58,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     } catch (error) {
       if (error instanceof z.ZodError) {
         return res.status(400).json({ 
-          message: "Validation error", 
+          message: "입력 정보 오류", 
           errors: error.errors 
         });
       }
-      res.status(500).json({ message: "Failed to create order" });
+      res.status(500).json({ message: "주문 생성에 실패했습니다" });
     }
   });
 
@@ -71,11 +71,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const order = await storage.updateOrder(req.params.id, req.body);
       if (!order) {
-        return res.status(404).json({ message: "Order not found" });
+        return res.status(404).json({ message: "주문을 찾을 수 없습니다" });
       }
       res.json(order);
     } catch (error) {
-      res.status(500).json({ message: "Failed to update order" });
+      res.status(500).json({ message: "주문 수정에 실패했습니다" });
     }
   });
 
@@ -84,11 +84,11 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const deleted = await storage.deleteOrder(req.params.id);
       if (!deleted) {
-        return res.status(404).json({ message: "Order not found" });
+        return res.status(404).json({ message: "주문을 찾을 수 없습니다" });
       }
       res.status(204).send();
     } catch (error) {
-      res.status(500).json({ message: "Failed to delete order" });
+      res.status(500).json({ message: "주문 삭제에 실패했습니다" });
     }
   });
 
@@ -112,7 +112,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       res.json(stats);
     } catch (error) {
-      res.status(500).json({ message: "Failed to fetch statistics" });
+      res.status(500).json({ message: "통계 정보를 불러올 수 없습니다" });
     }
   });
 
