@@ -81,10 +81,10 @@ export function BulkUpload() {
     
     setSelectedFiles(validFiles);
     
-    // 10개씩 배치로 나누기
+    // 5개씩 배치로 나누기 (안정성 향상)
     const newBatches: UploadBatch[] = [];
-    for (let i = 0; i < validFiles.length; i += 10) {
-      const batchFiles = validFiles.slice(i, i + 10);
+    for (let i = 0; i < validFiles.length; i += 5) {
+      const batchFiles = validFiles.slice(i, i + 5);
       newBatches.push({
         files: batchFiles,
         status: 'pending',
@@ -123,7 +123,7 @@ export function BulkUpload() {
         });
 
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 30000); // 30초 타임아웃
+        const timeoutId = setTimeout(() => controller.abort(), 120000); // 2분 타임아웃
 
         const response = await fetch('/api/upload/bulk', {
           method: 'POST',
