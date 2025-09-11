@@ -542,7 +542,76 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // 업로드된 파일 처리 및 작업일지 생성
+  // 모든 업로드된 파일을 배치 처리하여 작업일지 생성
+  app.post('/api/upload/process-all', async (req, res) => {
+    try {
+      const fs = await import('fs/promises');
+      const path = await import('path');
+      
+      const uploadDir = 'uploaded_files';
+      
+      // 업로드 디렉토리의 모든 파일 가져오기
+      const files = await fs.readdir(uploadDir);
+      
+      let processedCount = 0;
+      let errorCount = 0;
+      const errors: string[] = [];
+      
+      console.log(`시작: ${files.length}개 파일 배치 처리`);
+      
+      // 파일들을 배치로 처리 (50개씩)
+      for (let i = 0; i < files.length; i += 50) {
+        const batch = files.slice(i, i + 50);
+        
+        for (const filename of batch) {
+          try {
+            const filePath = path.join(uploadDir, filename);
+            const content = await fs.readFile(filePath, 'utf-8');
+            
+            // 노션 마크다운 파일 파싱
+            const workLogData = parseNotionMarkdown(content, filename);
+            
+            if (workLogData) {
+              await storage.createWorkLog(workLogData);
+              processedCount++;
+            } else {
+              errorCount++;
+              errors.push(`${filename}: 파싱 실패`);
+            }
+          } catch (error) {
+            errorCount++;
+            const errorMsg = error instanceof Error ? error.message : '알 수 없는 오류';
+            errors.push(`${filename}: ${errorMsg}`);
+          }
+        }
+        
+        // 배치 처리 중간 진행상황 로그
+        console.log(`배치 ${Math.floor(i/50) + 1}/${Math.ceil(files.length/50)} 완료 - 처리됨: ${processedCount}, 오류: ${errorCount}`);
+        
+        // CPU 과부하 방지를 위한 잠깐의 대기
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      console.log(`배치 처리 완료 - 총 처리됨: ${processedCount}, 오류: ${errorCount}`);
+      
+      res.json({
+        message: `배치 처리 완료: ${processedCount}개 성공, ${errorCount}개 실패`,
+        processedCount,
+        errorCount,
+        totalFiles: files.length,
+        errors: errors.slice(0, 10) // 처음 10개 오류만 반환
+      });
+      
+    } catch (error) {
+      console.error('배치 처리 오류:', error);
+      res.status(500).json({ 
+        message: '배치 처리 중 오류가 발생했습니다',
+        error: error instanceof Error ? error.message : '알 수 없는 오류'
+      });
+    }
+  });
+
+  // 업로드된 파일 처리 및 작업일지 생성 (기존 단일 처리)
   app.post('/api/upload/process', async (req, res) => {
     try {
       const { fileIds } = req.body;
@@ -566,4 +635,95 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   return createServer(app);
+}
+
+// 노션 마크다운 파일 파싱 함수
+function parseNotionMarkdown(content: string, filename: string) {
+  try {
+    // 제목 추출 (# 제목)
+    const titleMatch = content.match(/^# (.+)$/m);
+    const customerName = titleMatch ? titleMatch[1].trim() : filename;
+    
+    // 필드 매핑 함수
+    const extractField = (fieldName: string): string | null => {
+      const regex = new RegExp(`${fieldName}:\\s*(.+)$`, 'm');
+      const match = content.match(regex);
+      return match ? match[1].trim() : null;
+    };
+    
+    // 날짜 파싱 함수 (YYYY/MM/DD 형식을 ISO로 변환)
+    const parseDate = (dateString: string | null): Date | null => {
+      if (!dateString) return null;
+      try {
+        // YYYY/MM/DD 또는 M/D 형식 처리
+        if (dateString.includes('/')) {
+          const parts = dateString.split('/');
+          if (parts.length === 3) {
+            const year = parseInt(parts[0]);
+            const month = parseInt(parts[1]) - 1; // 0-based month
+            const day = parseInt(parts[2]);
+            return new Date(year, month, day);
+          } else if (parts.length === 2) {
+            // M/D 형식은 현재 연도로 가정
+            const currentYear = new Date().getFullYear();
+            const month = parseInt(parts[0]) - 1;
+            const day = parseInt(parts[1]);
+            return new Date(currentYear, month, day);
+          }
+        }
+        return new Date(dateString);
+      } catch {
+        return null;
+      }
+    };
+    
+    // 금액 파싱 (쉼표와 '원' 제거)
+    const parseAmount = (amountString: string | null): string => {
+      if (!amountString) return '0';
+      return amountString.replace(/[,원]/g, '');
+    };
+    
+    // 노션 필드를 작업일지 스키마로 매핑
+    const workLog = {
+      customerName,
+      orderDate: parseDate(extractField('주문날짜')) || new Date(),
+      orderChannel: extractField('주문경로') || '기타',
+      consultChannel: extractField('상담채널') || '기타',
+      contactName: extractField('대화명'),
+      productSize: extractField('사이즈') || '50cm',
+      quantity: extractField('수량') || '1',
+      deliveryRequest: parseDate(extractField('출고요청')),
+      fileUploaded: extractField('파일과 미디어') ? '업로드됨' : '미업로드',
+      memo: `노션 파일: ${filename}${extractField('비고') ? ` - ${extractField('비고')}` : ''}`,
+      paymentStatus: mapPaymentStatus(extractField('결제상태')),
+      paymentAmount: parseAmount(extractField('결제금액')),
+      threadColor: extractField('봉제실색'),
+      packagingMethod: extractField('포장방법'),
+      deliveryDate: parseDate(extractField('출고일')),
+      manufacturer: extractField('제작업체'),
+      orderPlacedDate: parseDate(extractField('발주일')),
+      fabricReceived: parseDate(extractField('원단수령')),
+      paymentDate: parseDate(extractField('입금일')),
+      invoiceDate: parseDate(extractField('발행일'))
+    };
+    
+    return workLog;
+  } catch (error) {
+    console.error(`노션 파일 파싱 오류 (${filename}):`, error);
+    return null;
+  }
+}
+
+// 결제 상태 매핑 함수
+function mapPaymentStatus(status: string | null): string {
+  if (!status) return '미입금';
+  
+  const statusMap: Record<string, string> = {
+    '입금완료': '입금완료',
+    '미입금': '미입금',
+    '부분입금': '부분입금',
+    '쭈야결제': '입금완료', // 특별한 결제 방식도 입금완료로 처리
+  };
+  
+  return statusMap[status] || '미입금';
 }
