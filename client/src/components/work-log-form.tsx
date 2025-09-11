@@ -24,17 +24,39 @@ import { apiRequest } from "@/lib/queryClient";
 import { insertWorkLogSchema, InsertWorkLog } from "@shared/schema";
 
 interface WorkLogFormProps {
+  workLog?: any;
   onClose?: () => void;
   onSuccess?: () => void;
 }
 
-export function WorkLogForm({ onClose, onSuccess }: WorkLogFormProps) {
+export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const form = useForm<InsertWorkLog>({
     resolver: zodResolver(insertWorkLogSchema),
-    defaultValues: {
+    defaultValues: workLog ? {
+      orderDate: workLog.orderDate ? new Date(workLog.orderDate) : new Date(),
+      customerName: workLog.customerName || "",
+      orderChannel: workLog.orderChannel || "",
+      consultChannel: workLog.consultChannel || "",
+      contactName: workLog.contactName || "",
+      productSize: workLog.productSize || "",
+      quantity: workLog.quantity || "",
+      threadColor: workLog.threadColor || "",
+      packagingMethod: workLog.packagingMethod || "",
+      manufacturer: workLog.manufacturer || "",
+      paymentStatus: workLog.paymentStatus || "",
+      paymentAmount: workLog.paymentAmount || "",
+      memo: workLog.memo || "",
+      deliveryRequest: workLog.deliveryRequest ? new Date(workLog.deliveryRequest) : undefined,
+      deliveryDate: workLog.deliveryDate ? new Date(workLog.deliveryDate) : undefined,
+      orderPlacedDate: workLog.orderPlacedDate ? new Date(workLog.orderPlacedDate) : undefined,
+      fabricReceived: workLog.fabricReceived ? new Date(workLog.fabricReceived) : undefined,
+      paymentDate: workLog.paymentDate ? new Date(workLog.paymentDate) : undefined,
+      invoiceDate: workLog.invoiceDate ? new Date(workLog.invoiceDate) : undefined,
+      fileUploaded: workLog.fileUploaded || "",
+    } : {
       orderDate: new Date(),
       customerName: "",
       orderChannel: "",

@@ -9,8 +9,125 @@ import * as XLSX from "xlsx";
 import Papa from "papaparse";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 
-// Server-side conversion function for row data to WorkLog
+// ES 모듈에서 __dirname 대체
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// 노션 파일에서 워크로그로 변환하는 함수 (client/src/lib/notion-parser.ts 기반)
+function convertNotionRowToWorkLog(row: any): InsertWorkLog | null {
+  // 노션 컬럼명 매핑
+  const COLUMN_MAPPINGS: { [key: string]: string } = {
+      '주문자': 'customerName', '고객명': 'customerName', '주문자명': 'customerName', '업체명': 'customerName',
+      '주문날짜': 'orderDate', '주문일': 'orderDate', '접수일': 'orderDate',
+      '주문경로': 'orderChannel', '주문채널': 'orderChannel', '접수경로': 'orderChannel',
+      '상담채널': 'consultChannel', '문의채널': 'consultChannel',
+      '대화명': 'contactName', '연락처': 'contactName', '담당자': 'contactName',
+      '사이즈': 'productSize', '규격': 'productSize', '크기': 'productSize',
+      '수량': 'quantity', '개수': 'quantity', '매수': 'quantity',
+      '봉제실색': 'threadColor', '실색': 'threadColor', '봉제색': 'threadColor',
+      '포장방법': 'packagingMethod', '포장': 'packagingMethod', '포장타입': 'packagingMethod',
+      '출고요청': 'deliveryRequest', '출고예정일': 'deliveryRequest', '납기일': 'deliveryRequest',
+      '출고일': 'deliveryDate', '배송일': 'deliveryDate', '완료일': 'deliveryDate',
+      '발주일': 'orderPlacedDate', '발주날짜': 'orderPlacedDate',
+      '원단수령': 'fabricReceived', '원단도착': 'fabricReceived', '원단수령일': 'fabricReceived',
+      '발행일': 'invoiceDate', '세금계산서': 'invoiceDate', '계산서발행일': 'invoiceDate',
+      '제작업체': 'manufacturer', '업체': 'manufacturer', '제작사': 'manufacturer',
+      '파일과 미디어': 'fileUploaded', '파일업로드': 'fileUploaded', '파일첨부': 'fileUploaded',
+      '비고': 'memo', '메모': 'memo', '참고사항': 'memo',
+      '결제상태': 'paymentStatus', '입금상태': 'paymentStatus',
+      '결제금액': 'paymentAmount', '예상금액': 'paymentAmount', '견적': 'paymentAmount', '실제금액': 'paymentAmount',
+      '입금일': 'paymentDate', '결제일': 'paymentDate'
+  };
+
+  // 날짜 파싱 함수
+  const parseDate = (dateValue: any): Date | null => {
+      if (!dateValue) return null;
+      if (dateValue instanceof Date) return dateValue;
+      
+      const str = String(dateValue).trim();
+      if (!str) return null;
+      
+      // "7/30" 형태를 "2025/7/30"로 변환
+      if (/^\d{1,2}\/\d{1,2}$/.test(str)) {
+        return new Date(`2025/${str}`);
+      }
+      
+      // 다른 형태의 날짜 파싱
+      const parsed = new Date(str);
+      return isNaN(parsed.getTime()) ? null : parsed;
+  };
+
+  // 결제금액 파싱
+  const parsePaymentAmount = (amount: any): string => {
+      if (!amount) return "0";
+      return String(amount).replace(/[^0-9]/g, '') || "0";
+  };
+
+  // 파일업로드 파싱
+  const parseFileUploaded = (file: any): string => {
+      if (typeof file === 'boolean') return file ? '업로드됨' : '';
+      return String(file || '').trim();
+  };
+
+  try {
+    // 매핑된 데이터 생성
+    const mappedData: any = {};
+    
+    for (const [originalKey, value] of Object.entries(row)) {
+      const mappedKey = COLUMN_MAPPINGS[originalKey] || originalKey;
+      
+      // 날짜 필드 처리
+      if (['orderDate', 'deliveryRequest', 'deliveryDate', 'orderPlacedDate', 'fabricReceived', 'invoiceDate', 'paymentDate'].includes(mappedKey)) {
+        mappedData[mappedKey] = parseDate(value);
+      }
+      // 결제금액 처리  
+      else if (mappedKey === 'paymentAmount') {
+        mappedData[mappedKey] = parsePaymentAmount(value);
+      }
+      // 파일업로드 처리
+      else if (mappedKey === 'fileUploaded') {
+        mappedData[mappedKey] = parseFileUploaded(value);
+      }
+      // 일반 필드 처리
+      else {
+        mappedData[mappedKey] = value;
+      }
+    }
+
+    // 기본값 설정
+    const workLogData = {
+      orderDate: mappedData.orderDate || new Date(),
+      customerName: mappedData.customerName || '미지정',
+      orderChannel: mappedData.orderChannel || '기타',
+      consultChannel: mappedData.consultChannel || '기타',
+      productSize: mappedData.productSize || '50cm',
+      quantity: String(mappedData.quantity || '1'),
+      contactName: mappedData.contactName || null,
+      threadColor: mappedData.threadColor || null,
+      packagingMethod: mappedData.packagingMethod || null,
+      deliveryRequest: mappedData.deliveryRequest || null,
+      deliveryDate: mappedData.deliveryDate || null,
+      manufacturer: mappedData.manufacturer || null,
+      orderPlacedDate: mappedData.orderPlacedDate || null,
+      fabricReceived: mappedData.fabricReceived || null,
+      fileUploaded: mappedData.fileUploaded || null,
+      memo: mappedData.memo || null,
+      paymentStatus: mappedData.paymentStatus || null,
+      paymentAmount: mappedData.paymentAmount || null,
+      paymentDate: mappedData.paymentDate || null,
+      invoiceDate: mappedData.invoiceDate || null,
+    };
+
+    return insertWorkLogSchema.parse(workLogData);
+  } catch (error) {
+    console.error('Notion row conversion error:', error);
+    return null;
+  }
+}
+
+// Server-side conversion function for row data to WorkLog  
 function convertRowToWorkLog(row: any): InsertWorkLog | null {
   try {
     // Basic field mapping - convert common Korean column names to WorkLog fields
@@ -61,6 +178,161 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // ============= 작업일지 API =============
+
+  // 🚀 의미 있는 노션 파일만 선별 처리 API
+  app.post("/api/work-logs/process-all-notion-files", async (req, res) => {
+    try {
+      // 절대 경로로 업로드 디렉토리 설정
+      const UPLOAD_DIR = path.join(__dirname, '..', 'uploaded_files');
+      const ASSETS_DIR = path.join(__dirname, '..', 'attached_assets');
+      
+      console.log(`📁 업로드 디렉토리: ${UPLOAD_DIR}`);
+      console.log(`📁 에셋 디렉토리: ${ASSETS_DIR}`);
+      
+      let allFiles: string[] = [];
+      let uploadedFiles: string[] = [];
+      let assetFiles: string[] = [];
+      
+      // uploaded_files에서 마크다운 파일 찾기
+      try {
+        const files = await fs.promises.readdir(UPLOAD_DIR);
+        uploadedFiles = files.filter(f => f.endsWith('.md'));
+        console.log(`📄 업로드된 .md 파일: ${uploadedFiles.length}개`);
+      } catch (err) {
+        console.log(`⚠️ uploaded_files 읽기 실패: ${err}`);
+      }
+      
+      // attached_assets에서 마크다운 파일 찾기
+      try {
+        const files = await fs.promises.readdir(ASSETS_DIR);
+        assetFiles = files.filter(f => f.endsWith('.md'));
+        console.log(`📄 에셋 .md 파일: ${assetFiles.length}개`);
+      } catch (err) {
+        console.log(`⚠️ attached_assets 읽기 실패: ${err}`);
+      }
+      
+      // 루트 디렉토리에서 의미 있는 노션 파일만 찾기 
+      try {
+        const rootDir = path.join(__dirname, '..');
+        const files = await fs.promises.readdir(rootDir);
+        // 제목 없음, test 파일들만 선별 (실제 데이터가 있는 파일들)
+        const rootMdFiles = files.filter(f => 
+          f.endsWith('.md') && (f.includes('제목 없음') || f.includes('test'))
+        );
+        console.log(`📄 루트 노션 파일: ${rootMdFiles.length}개`);
+        
+        // 우선 루트의 의미 있는 파일들만 처리 (빠른 결과를 위해)
+        allFiles = rootMdFiles.map(f => ({ file: f, dir: rootDir }));
+        
+        console.log(`🎯 우선 처리할 파일들:`, rootMdFiles);
+      } catch (err) {
+        console.log(`⚠️ 루트 디렉토리 읽기 실패: ${err}`);
+        allFiles = [];
+      }
+      
+      console.log(`🔥 총 ${allFiles.length}개 노션 파일 처리 시작...`);
+      
+      let successCount = 0;
+      let errorCount = 0;
+      
+      for (const fileInfo of allFiles) {
+        try {
+          const filePath = path.join(fileInfo.dir, fileInfo.file);
+          const content = await fs.promises.readFile(filePath, 'utf-8');
+          
+          console.log(`📖 처리 중: ${fileInfo.file}`);
+          
+          // 노션 파일에서 데이터 파싱 (개선된 방식)
+          const lines = content.split('\n');
+          const dataObj: any = {};
+          
+          // 다양한 노션 형식 파싱
+          for (const line of lines) {
+            const trimmedLine = line.trim();
+            
+            // 형식 1: "키: 값" 패턴
+            const colonMatch = trimmedLine.match(/^([^:]+):\s*(.+)$/);
+            if (colonMatch) {
+              const key = colonMatch[1].trim();
+              const value = colonMatch[2].trim();
+              if (key && value) {
+                dataObj[key] = value;
+              }
+              continue;
+            }
+            
+            // 형식 2: | 키 | 값 | 테이블 패턴
+            const tableMatch = line.match(/\|\s*([^|]+)\s*\|\s*([^|]+)\s*\|/);
+            if (tableMatch) {
+              const key = tableMatch[1].trim();
+              const value = tableMatch[2].trim();
+              if (key && value && value !== '---' && key !== '속성') {
+                dataObj[key] = value;
+              }
+              continue;
+            }
+            
+            // 형식 3: "키 값" 패턴 (공백으로 구분)
+            const spaceMatch = trimmedLine.match(/^(주문자|고객명|업체명|주문날짜|주문경로|상담채널|사이즈|수량|봉제실색|포장방법|출고요청일|출고일|제작업체|발주일|원단수령일|파일|비고|결제상태|결제금액|입금일|발행일)\s+(.+)$/);
+            if (spaceMatch) {
+              const key = spaceMatch[1].trim();
+              const value = spaceMatch[2].trim();
+              if (key && value) {
+                dataObj[key] = value;
+              }
+            }
+          }
+          
+          console.log(`🔍 파싱된 데이터:`, Object.keys(dataObj));
+          
+          // 필수 필드 확인 (더 유연하게)
+          if (dataObj['주문자'] || dataObj['고객명'] || dataObj['업체명'] || dataObj['봉제방식'] || dataObj['수량']) {
+            const workLogData = {
+              customerName: dataObj['주문자'] || dataObj['고객명'] || dataObj['업체명'] || '미지정',
+              orderDate: dataObj['주문날짜'] ? new Date(dataObj['주문날짜']) : new Date(),
+              orderChannel: dataObj['주문경로'] || '기타',
+              consultChannel: dataObj['상담채널'] || '기타',
+              productSize: dataObj['사이즈'] || '50cm',
+              quantity: String(dataObj['수량'] || '1'),
+              contactName: dataObj['대화명'] || null,
+              threadColor: dataObj['봉제실색'] || null,
+              packagingMethod: dataObj['포장방법'] || null,
+              deliveryRequest: dataObj['출고요청'] ? new Date(dataObj['출고요청']) : null,
+              deliveryDate: dataObj['출고일'] ? new Date(dataObj['출고일']) : null,
+              manufacturer: dataObj['제작업체'] || null,
+              orderPlacedDate: dataObj['발주일'] ? new Date(dataObj['발주일']) : null,
+              fabricReceived: dataObj['원단수령'] ? new Date(dataObj['원단수령']) : null,
+              fileUploaded: dataObj['파일과 미디어'] || null,
+              memo: dataObj['비고'] || null,
+              paymentStatus: dataObj['결제상태'] || null,
+              paymentAmount: dataObj['결제금액'] || null,
+              paymentDate: dataObj['입금일'] ? new Date(dataObj['입금일']) : null,
+              invoiceDate: dataObj['발행일'] ? new Date(dataObj['발행일']) : null,
+            };
+            
+            await storage.createWorkLog(workLogData);
+            successCount++;
+          }
+        } catch (fileError) {
+          console.error(`파일 처리 오류 ${filename}:`, fileError);
+          errorCount++;
+        }
+      }
+      
+      console.log(`✅ 처리 완료: 성공 ${successCount}개, 실패 ${errorCount}개`);
+      res.json({ 
+        success: true, 
+        processed: allFiles.length,
+        successCount,
+        errorCount,
+        message: `${successCount}개 작업일지가 데이터베이스에 저장되었습니다!`
+      });
+      
+    } catch (error) {
+      console.error('일괄 처리 오류:', error);
+      res.status(500).json({ success: false, error: String(error) });
+    }
+  });
 
   // 작업일지 통계 요약 (구체적인 라우트를 먼저 정의)
   app.get("/api/work-logs/stats/summary", async (req, res) => {

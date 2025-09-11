@@ -24,6 +24,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 export function WorkLogDashboard() {
   // ✅ 모든 useState Hook을 최상단에 일관된 순서로 배치
   const [showForm, setShowForm] = useState(false);
+  const [selectedWorkLog, setSelectedWorkLog] = useState<any>(null);
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth() + 1);
   const [searchTerm, setSearchTerm] = useState("");
@@ -234,7 +235,10 @@ export function WorkLogDashboard() {
                   엑셀 내보내기
                 </Button>
                 <Button 
-                  onClick={() => setShowForm(true)}
+                  onClick={() => {
+                    setSelectedWorkLog(null);
+                    setShowForm(true);
+                  }}
                   className="bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700"
                   data-testid="new-work-log-button"
                 >
@@ -458,11 +462,23 @@ export function WorkLogDashboard() {
                     </TableHeader>
                     <TableBody>
                       {monthlyOrders.map((workLog: any) => (
-                        <TableRow key={workLog.id} data-testid={`work-log-row-${workLog.id}`}>
+                        <TableRow 
+                          key={workLog.id} 
+                          data-testid={`work-log-row-${workLog.id}`}
+                          className="cursor-pointer hover:bg-gray-50 transition-colors"
+                          onClick={() => {
+                            setSelectedWorkLog(workLog);
+                            setShowForm(true);
+                          }}
+                        >
                           <TableCell className="text-xs">
                             {format(new Date(workLog.orderDate), "MM/dd", { locale: ko })}
                           </TableCell>
-                          <TableCell className="font-medium text-sm">{workLog.customerName}</TableCell>
+                          <TableCell className="font-medium text-sm">
+                            {workLog.customerName && workLog.customerName !== "미지정" 
+                              ? workLog.customerName 
+                              : workLog.contactName || workLog.customerName || "미지정"}
+                          </TableCell>
                           <TableCell>
                             <Badge variant="outline" className="text-xs">
                               {workLog.orderChannel}
@@ -563,9 +579,14 @@ export function WorkLogDashboard() {
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
               <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
                 <WorkLogForm
-                  onClose={() => setShowForm(false)}
+                  workLog={selectedWorkLog}
+                  onClose={() => {
+                    setShowForm(false);
+                    setSelectedWorkLog(null);
+                  }}
                   onSuccess={() => {
                     setShowForm(false);
+                    setSelectedWorkLog(null);
                     queryClient.invalidateQueries({ queryKey: ["/api/work-logs", selectedYear, selectedMonth] });
                     queryClient.invalidateQueries({ queryKey: ["/api/work-logs/stats/summary"] });
                   }}
