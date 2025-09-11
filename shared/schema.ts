@@ -1,104 +1,122 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, decimal } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
+// 메인 작업일지 테이블
 export const workLogs = pgTable("work_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  orderNumber: text("order_number").notNull().unique(),
-  customer: text("customer").notNull(), // 주문자
-  channel: text("channel").notNull(), // 채널
-  size: integer("size").notNull(), // 19 or 22
-  quantity: integer("quantity").notNull(), // 수량
-  deadline: timestamp("deadline").notNull(), // 마감일
-  seaAllowanceChecked: boolean("sea_allowance_checked").notNull().default(false), // 시접확인 체크
-  fileUploaded: text("file_uploaded"), // 파일 업로드 경로
-  memo: text("memo"), // 메모
-  status: text("status").notNull().default("waiting"), // 상태
+  orderDate: timestamp("order_date").notNull(), // 주문날짜
+  customerName: text("customer_name").notNull(), // 속성(주문자)
+  orderChannel: text("order_channel").notNull(), // 주문경로
+  consultChannel: text("consult_channel").notNull(), // 상담채널
+  contactName: text("contact_name"), // 대화명
+  productSize: text("product_size").notNull(), // 사이즈
+  quantity: text("quantity").notNull(), // 수량 (복잡한 형태라서 text로)
+  threadColor: text("thread_color"), // 봉제실색
+  packagingMethod: text("packaging_method"), // 포장방법
+  deliveryRequest: timestamp("delivery_request"), // 출고요청
+  deliveryDate: timestamp("delivery_date"), // 출고일
+  manufacturer: text("manufacturer"), // 제작업체
+  orderPlacedDate: timestamp("order_placed_date"), // 발주일
+  fabricReceived: timestamp("fabric_received"), // 원단수령
+  fileUploaded: text("file_uploaded"), // 파일과 미디어 (파일 경로)
+  memo: text("memo"), // 비고
+  paymentStatus: text("payment_status"), // 결제상태
+  paymentAmount: text("payment_amount"), // 결제금액
+  paymentDate: timestamp("payment_date"), // 입금일
+  invoiceDate: timestamp("invoice_date"), // 발행일
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+// 드롭다운 옵션들을 저장하는 테이블
+export const dropdownOptions = pgTable("dropdown_options", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  category: text("category").notNull(), // 어떤 필드의 옵션인지
+  value: text("value").notNull(), // 옵션 값
+  isDefault: integer("is_default").default(0), // 기본값 여부 (1: 기본값, 0: 사용자 추가)
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const insertWorkLogSchema = createInsertSchema(workLogs).omit({
   id: true,
-  orderNumber: true,
   createdAt: true,
   updatedAt: true,
 }).extend({
-  // 추가 유효성 검사
-  size: z.number().refine((val) => val === 19 || val === 22, {
-    message: "사이즈는 19cm 또는 22cm여야 합니다",
+  customerName: z.string().min(1, "주문자명을 입력해주세요"),
+  orderChannel: z.string().min(1, "주문경로를 선택해주세요"),
+  consultChannel: z.string().min(1, "상담채널을 선택해주세요"),
+  productSize: z.string().min(1, "사이즈를 선택해주세요"),
+  quantity: z.string().min(1, "수량을 입력해주세요"),
+  orderDate: z.coerce.date({
+    required_error: "주문날짜를 선택해주세요",
   }),
-  quantity: z.number().min(1, "수량은 1개 이상이어야 합니다"),
-  customer: z.string().min(1, "주문자를 입력해주세요"),
-  channel: z.string().min(1, "채널을 입력해주세요"),
-  deadline: z.date({
-    required_error: "마감일을 선택해주세요",
-  }),
+  // 다른 날짜 필드들도 JSON 문자열에서 Date로 변환
+  deliveryRequest: z.coerce.date().optional().nullable(),
+  deliveryDate: z.coerce.date().optional().nullable(),
+  orderPlacedDate: z.coerce.date().optional().nullable(),
+  fabricReceived: z.coerce.date().optional().nullable(),
+  paymentDate: z.coerce.date().optional().nullable(),
+  invoiceDate: z.coerce.date().optional().nullable(),
+});
+
+export const insertDropdownOptionSchema = createInsertSchema(dropdownOptions).omit({
+  id: true,
+  createdAt: true,
 });
 
 export type InsertWorkLog = z.infer<typeof insertWorkLogSchema>;
 export type WorkLog = typeof workLogs.$inferSelect;
+export type DropdownOption = typeof dropdownOptions.$inferSelect;
+export type InsertDropdownOption = z.infer<typeof insertDropdownOptionSchema>;
 
-export const workLogStatusValues = [
-  "waiting",
-  "file_check", 
-  "production_wait",
-  "in_production",
-  "qc_packaging",
-  "completed"
-] as const;
+// 기본 드롭다운 옵션들
+export const defaultDropdownOptions = {
+  orderChannel: ["스스", "이메일", "카톡관리자", "재주문"],
+  consultChannel: ["톡톡", "이메일", "카톡관리자", "전화", "문자"],
+  productSize: ["40cm", "50cm", "60cm", "70cm", "55cm", "35x50cm", "45*32", "쿨타월"],
+  threadColor: ["배경색", "흰색", "말아박기", "재작업", "피라미드", "봉제 전 컨펌", "연한 회색"],
+  packagingMethod: ["OPP", "없음", "이중포장", "크래프트별도"],
+  manufacturer: ["씨에스", "중국"],
+  paymentStatus: ["입금완료", "미입금", "입금확인필요", "절반입금", "무료"]
+} as const;
 
-export const workLogStatusLabels = {
-  waiting: "대기",
-  file_check: "파일확인",
-  production_wait: "제작대기", 
-  in_production: "제작중",
-  qc_packaging: "QC/포장",
-  completed: "완료"
+// 상태 관리를 위한 enum
+export const workLogStatus = {
+  pending: "대기중",
+  fileCheck: "파일확인", 
+  fabricOrder: "발주완료",
+  fabricReceived: "원단도착",
+  inProduction: "제작중",
+  qcPacking: "QC/포장",
+  shipped: "출고완료"
 } as const;
 
 export const workLogStatusColors = {
-  waiting: "bg-gray-100 text-gray-800 border-gray-200",
-  file_check: "bg-blue-100 text-blue-800 border-blue-200",
-  production_wait: "bg-yellow-100 text-yellow-800 border-yellow-200", 
-  in_production: "bg-purple-100 text-purple-800 border-purple-200",
-  qc_packaging: "bg-orange-100 text-orange-800 border-orange-200",
-  completed: "bg-green-100 text-green-800 border-green-200"
+  pending: "bg-gray-100 text-gray-800 border-gray-200",
+  fileCheck: "bg-blue-100 text-blue-800 border-blue-200",
+  fabricOrder: "bg-yellow-100 text-yellow-800 border-yellow-200",
+  fabricReceived: "bg-purple-100 text-purple-800 border-purple-200", 
+  inProduction: "bg-orange-100 text-orange-800 border-orange-200",
+  qcPacking: "bg-indigo-100 text-indigo-800 border-indigo-200",
+  shipped: "bg-green-100 text-green-800 border-green-200"
 } as const;
 
-// 채널 옵션들 (사용자가 자주 사용할 것 같은 채널들)
-export const channelOptions = [
-  "온라인 쇼핑몰",
-  "네이버 스마트스토어", 
-  "쿠팡",
-  "11번가",
-  "G마켓",
-  "옥션",
-  "인스타그램",
-  "카카오톡",
-  "직접 문의",
-  "기타"
-] as const;
-
-// 사이즈 옵션들
-export const sizeOptions = [
-  { value: 19, label: "19cm" },
-  { value: 22, label: "22cm" }
-] as const;
-
 // 지연 상태 확인을 위한 유틸리티 함수
-export const isOverdue = (deadline: Date): boolean => {
+export const isOverdue = (deliveryRequest: Date | null): boolean => {
+  if (!deliveryRequest) return false;
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate());
-  return deadlineDate < today;
+  const requestDate = new Date(deliveryRequest.getFullYear(), deliveryRequest.getMonth(), deliveryRequest.getDate());
+  return requestDate < today;
 };
 
-// 오늘이 마감일인지 확인하는 함수
-export const isToday = (deadline: Date): boolean => {
+// 오늘이 마감일인지 확인하는 함수  
+export const isToday = (deliveryRequest: Date | null): boolean => {
+  if (!deliveryRequest) return false;
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const deadlineDate = new Date(deadline.getFullYear(), deadline.getMonth(), deadline.getDate());
-  return deadlineDate.getTime() === today.getTime();
+  const requestDate = new Date(deliveryRequest.getFullYear(), deliveryRequest.getMonth(), deliveryRequest.getDate());
+  return requestDate.getTime() === today.getTime();
 };

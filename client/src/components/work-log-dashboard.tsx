@@ -1,0 +1,247 @@
+import { useQuery } from "@tanstack/react-query";
+import { Plus, Calendar, AlertTriangle, Clock, FileX } from "lucide-react";
+import { format } from "date-fns";
+import { ko } from "date-fns/locale";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { WorkLogForm } from "./work-log-form";
+import { useState } from "react";
+import { isOverdue, isToday } from "@shared/schema";
+
+export function WorkLogDashboard() {
+  const [showForm, setShowForm] = useState(false);
+
+  // 작업일지 통계 가져오기
+  const { data: stats, isLoading: statsLoading } = useQuery({
+    queryKey: ["/api/work-logs/stats/summary"],
+  });
+
+  // 모든 작업일지 가져오기 (최근 주문용)
+  const { data: workLogs = [], isLoading: logsLoading } = useQuery({
+    queryKey: ["/api/work-logs"],
+  });
+
+  if (statsLoading || logsLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900 mx-auto mb-4"></div>
+            <p className="text-gray-600">대시보드를 불러오는 중...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 상태별 카운트 (통계에서 가져오기)
+  const todayDeliveryCount = stats?.todayDelivery || 0;
+  const overdueCount = stats?.overdueOrders || 0;
+  const pendingPaymentCount = stats?.pendingPayment || 0;
+  const missingFilesCount = stats?.missingFiles || 0;
+
+  // 최근 주문 10건
+  const recentOrders = stats?.recentOrders || [];
+
+  const dashboardCards = [
+    {
+      title: "오늘 출고",
+      value: todayDeliveryCount,
+      icon: Calendar,
+      description: "오늘 출고 예정인 주문",
+      color: "bg-blue-500",
+      textColor: "text-blue-600",
+      bgColor: "bg-blue-50"
+    },
+    {
+      title: "지연 주문",
+      value: overdueCount,
+      icon: AlertTriangle,
+      description: "마감일이 지난 주문",
+      color: "bg-red-500", 
+      textColor: "text-red-600",
+      bgColor: "bg-red-50"
+    },
+    {
+      title: "결제 대기",
+      value: pendingPaymentCount,
+      icon: Clock,
+      description: "입금 확인이 필요한 주문",
+      color: "bg-yellow-500",
+      textColor: "text-yellow-600", 
+      bgColor: "bg-yellow-50"
+    },
+    {
+      title: "파일 미수신",
+      value: missingFilesCount,
+      icon: FileX,
+      description: "파일이 업로드되지 않은 주문",
+      color: "bg-gray-500",
+      textColor: "text-gray-600",
+      bgColor: "bg-gray-50"
+    }
+  ];
+
+  const getStatusBadge = (workLog: any) => {
+    const deliveryRequest = workLog.deliveryRequest ? new Date(workLog.deliveryRequest) : null;
+    
+    if (deliveryRequest && isOverdue(deliveryRequest)) {
+      return <Badge variant="destructive">지연</Badge>;
+    }
+    
+    if (deliveryRequest && isToday(deliveryRequest)) {
+      return <Badge className="bg-blue-100 text-blue-800">오늘 출고</Badge>;
+    }
+
+    if (!workLog.paymentStatus || workLog.paymentStatus === "미입금") {
+      return <Badge variant="secondary">결제 대기</Badge>;
+    }
+
+    if (!workLog.fileUploaded) {
+      return <Badge variant="outline">파일 대기</Badge>;
+    }
+
+    return <Badge variant="secondary">진행중</Badge>;
+  };
+
+  return (
+    <div className="container mx-auto px-4 py-8">
+      {/* 헤더 */}
+      <div className="flex items-center justify-between mb-8">
+        <div>
+          <h1 className="text-3xl font-bold text-gray-900">작업일지 대시보드</h1>
+          <p className="text-gray-600 mt-1">손수건 주문 제작 현황을 한눈에 확인하세요</p>
+        </div>
+        <Button 
+          onClick={() => setShowForm(true)}
+          className="bg-blue-600 hover:bg-blue-700"
+          data-testid="new-work-log-button"
+        >
+          <Plus className="mr-2 h-4 w-4" />
+          새 작업일지
+        </Button>
+      </div>
+
+      {/* 통계 카드들 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        {dashboardCards.map((card) => {
+          const IconComponent = card.icon;
+          return (
+            <Card key={card.title} className={`${card.bgColor} border-0`}>
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className={`text-sm font-medium ${card.textColor} opacity-70`}>
+                      {card.title}
+                    </p>
+                    <p className={`text-2xl font-bold ${card.textColor}`} data-testid={`stat-${card.title.replace(' ', '-')}`}>
+                      {card.value}
+                    </p>
+                  </div>
+                  <div className={`${card.color} p-3 rounded-full text-white`}>
+                    <IconComponent className="h-6 w-6" />
+                  </div>
+                </div>
+                <p className="text-xs text-gray-600 mt-2">{card.description}</p>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* 최근 주문 테이블 */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Calendar className="h-5 w-5" />
+            최근 주문 10건
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {recentOrders.length === 0 ? (
+            <div className="text-center py-8">
+              <FileX className="mx-auto h-12 w-12 text-gray-400 mb-4" />
+              <p className="text-gray-600">등록된 작업일지가 없습니다</p>
+              <Button 
+                onClick={() => setShowForm(true)}
+                className="mt-4"
+                variant="outline"
+              >
+                첫 번째 작업일지 만들기
+              </Button>
+            </div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>주문일</TableHead>
+                  <TableHead>주문자</TableHead>
+                  <TableHead>채널</TableHead>
+                  <TableHead>사이즈</TableHead>
+                  <TableHead>수량</TableHead>
+                  <TableHead>출고예정</TableHead>
+                  <TableHead>상태</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {recentOrders.map((workLog: any) => (
+                  <TableRow key={workLog.id} data-testid={`work-log-row-${workLog.id}`}>
+                    <TableCell>
+                      {format(new Date(workLog.orderDate), "MM/dd", { locale: ko })}
+                    </TableCell>
+                    <TableCell className="font-medium">{workLog.customerName}</TableCell>
+                    <TableCell>
+                      <Badge variant="outline" className="text-xs">
+                        {workLog.orderChannel}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>{workLog.productSize}</TableCell>
+                    <TableCell>{workLog.quantity}</TableCell>
+                    <TableCell>
+                      {workLog.deliveryRequest ? (
+                        <span className={isOverdue(new Date(workLog.deliveryRequest)) ? "text-red-600" : ""}>
+                          {format(new Date(workLog.deliveryRequest), "MM/dd", { locale: ko })}
+                        </span>
+                      ) : (
+                        <span className="text-gray-400">미정</span>
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {getStatusBadge(workLog)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* 작업일지 입력 폼 모달 */}
+      {showForm && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <WorkLogForm
+              onClose={() => setShowForm(false)}
+              onSuccess={() => {
+                setShowForm(false);
+                // 통계와 목록을 새로고침
+                window.location.reload();
+              }}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

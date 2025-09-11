@@ -1,0 +1,395 @@
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Calendar, Upload, X } from "lucide-react";
+import { format } from "date-fns";
+import { ko } from "date-fns/locale";
+
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Label } from "@/components/ui/label";
+import { Calendar as CalendarComponent } from "@/components/ui/calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+import { SmartDropdown } from "./smart-dropdown";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { insertWorkLogSchema, InsertWorkLog } from "@shared/schema";
+
+interface WorkLogFormProps {
+  onClose?: () => void;
+  onSuccess?: () => void;
+}
+
+export function WorkLogForm({ onClose, onSuccess }: WorkLogFormProps) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+
+  const form = useForm<InsertWorkLog>({
+    resolver: zodResolver(insertWorkLogSchema),
+    defaultValues: {
+      orderDate: new Date(),
+      customerName: "",
+      orderChannel: "",
+      consultChannel: "",
+      contactName: "",
+      productSize: "",
+      quantity: "",
+      threadColor: "",
+      packagingMethod: "",
+      manufacturer: "",
+      paymentStatus: "",
+      paymentAmount: "",
+      memo: "",
+    },
+  });
+
+  // 드롭다운 옵션들 가져오기
+  const { data: orderChannelOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/orderChannel"],
+  });
+
+  const { data: consultChannelOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/consultChannel"],
+  });
+
+  const { data: productSizeOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/productSize"],
+  });
+
+  const { data: threadColorOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/threadColor"],
+  });
+
+  const { data: packagingOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/packagingMethod"],
+  });
+
+  const { data: manufacturerOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/manufacturer"],
+  });
+
+  const { data: paymentStatusOptions = [] } = useQuery({
+    queryKey: ["/api/dropdown-options/paymentStatus"],
+  });
+
+  // 새 옵션 추가 mutation
+  const addOptionMutation = useMutation({
+    mutationFn: async (data: { category: string; value: string }) => {
+      const response = await fetch(`/api/dropdown-options`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error("옵션 추가에 실패했습니다");
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ 
+        queryKey: [`/api/dropdown-options/${variables.category}`] 
+      });
+    },
+  });
+
+  // 작업일지 저장 mutation
+  const createMutation = useMutation({
+    mutationFn: async (data: InsertWorkLog) => {
+      const response = await fetch("/api/work-logs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data)
+      });
+      if (!response.ok) throw new Error("작업일지 저장에 실패했습니다");
+      return response.json();
+    },
+    onSuccess: () => {
+      toast({
+        title: "작업일지 저장 완료",
+        description: "새로운 작업일지가 성공적으로 저장되었습니다.",
+      });
+      queryClient.invalidateQueries({ queryKey: ["/api/work-logs"] });
+      onSuccess?.();
+      onClose?.();
+    },
+    onError: (error: any) => {
+      toast({
+        title: "저장 실패",
+        description: error.message || "작업일지 저장 중 오류가 발생했습니다.",
+        variant: "destructive",
+      });
+    },
+  });
+
+  const onSubmit = (data: InsertWorkLog) => {
+    createMutation.mutate(data);
+  };
+
+  const handleAddOption = async (category: string, value: string) => {
+    await addOptionMutation.mutateAsync({ category, value });
+  };
+
+  return (
+    <Card className="w-full max-w-4xl mx-auto">
+      <CardHeader>
+        <div className="flex items-center justify-between">
+          <CardTitle>새 작업일지 등록</CardTitle>
+          {onClose && (
+            <Button variant="ghost" size="sm" onClick={onClose}>
+              <X className="h-4 w-4" />
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+          {/* 기본 정보 섹션 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 주문날짜 */}
+            <div className="space-y-2">
+              <Label>주문날짜 *</Label>
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant={"outline"}
+                    className={cn(
+                      "w-full justify-start text-left font-normal",
+                      !form.watch("orderDate") && "text-muted-foreground"
+                    )}
+                    data-testid="order-date-picker"
+                  >
+                    <Calendar className="mr-2 h-4 w-4" />
+                    {form.watch("orderDate") ? (
+                      format(form.watch("orderDate"), "PPP", { locale: ko })
+                    ) : (
+                      <span>날짜 선택</span>
+                    )}
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-auto p-0">
+                  <CalendarComponent
+                    mode="single"
+                    selected={form.watch("orderDate")}
+                    onSelect={(date) => form.setValue("orderDate", date!)}
+                    initialFocus
+                  />
+                </PopoverContent>
+              </Popover>
+              {form.formState.errors.orderDate && (
+                <p className="text-sm text-red-500">{form.formState.errors.orderDate.message}</p>
+              )}
+            </div>
+
+            {/* 주문자 */}
+            <div className="space-y-2">
+              <Label>주문자 *</Label>
+              <Input
+                {...form.register("customerName")}
+                placeholder="주문자명을 입력하세요"
+                data-testid="customer-name-input"
+              />
+              {form.formState.errors.customerName && (
+                <p className="text-sm text-red-500">{form.formState.errors.customerName.message}</p>
+              )}
+            </div>
+          </div>
+
+          {/* 주문 경로 정보 */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 주문경로 */}
+            <div className="space-y-2">
+              <Label>주문경로 *</Label>
+              <SmartDropdown
+                value={form.watch("orderChannel")}
+                onValueChange={(value) => form.setValue("orderChannel", value)}
+                options={(orderChannelOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("orderChannel", value)}
+                placeholder="주문경로 선택"
+                data-testid="order-channel-dropdown"
+              />
+              {form.formState.errors.orderChannel && (
+                <p className="text-sm text-red-500">{form.formState.errors.orderChannel.message}</p>
+              )}
+            </div>
+
+            {/* 상담채널 */}
+            <div className="space-y-2">
+              <Label>상담채널 *</Label>
+              <SmartDropdown
+                value={form.watch("consultChannel")}
+                onValueChange={(value) => form.setValue("consultChannel", value)}
+                options={(consultChannelOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("consultChannel", value)}
+                placeholder="상담채널 선택"
+                data-testid="consult-channel-dropdown"
+              />
+              {form.formState.errors.consultChannel && (
+                <p className="text-sm text-red-500">{form.formState.errors.consultChannel.message}</p>
+              )}
+            </div>
+
+            {/* 대화명 */}
+            <div className="space-y-2">
+              <Label>대화명</Label>
+              <Input
+                {...form.register("contactName")}
+                placeholder="대화명 입력"
+                data-testid="contact-name-input"
+              />
+            </div>
+          </div>
+
+          {/* 제품 정보 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 사이즈 */}
+            <div className="space-y-2">
+              <Label>사이즈 *</Label>
+              <SmartDropdown
+                value={form.watch("productSize")}
+                onValueChange={(value) => form.setValue("productSize", value)}
+                options={(productSizeOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("productSize", value)}
+                placeholder="사이즈 선택"
+                data-testid="product-size-dropdown"
+              />
+              {form.formState.errors.productSize && (
+                <p className="text-sm text-red-500">{form.formState.errors.productSize.message}</p>
+              )}
+            </div>
+
+            {/* 수량 */}
+            <div className="space-y-2">
+              <Label>수량 *</Label>
+              <Input
+                {...form.register("quantity")}
+                placeholder="예: 1,000 (각 500장)"
+                data-testid="quantity-input"
+              />
+              {form.formState.errors.quantity && (
+                <p className="text-sm text-red-500">{form.formState.errors.quantity.message}</p>
+              )}
+            </div>
+          </div>
+
+          {/* 제작 옵션 */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {/* 봉제실색 */}
+            <div className="space-y-2">
+              <Label>봉제실색</Label>
+              <SmartDropdown
+                value={form.watch("threadColor") || ""}
+                onValueChange={(value) => form.setValue("threadColor", value)}
+                options={(threadColorOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("threadColor", value)}
+                placeholder="봉제실색 선택"
+                data-testid="thread-color-dropdown"
+              />
+            </div>
+
+            {/* 포장방법 */}
+            <div className="space-y-2">
+              <Label>포장방법</Label>
+              <SmartDropdown
+                value={form.watch("packagingMethod") || ""}
+                onValueChange={(value) => form.setValue("packagingMethod", value)}
+                options={(packagingOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("packagingMethod", value)}
+                placeholder="포장방법 선택"
+                data-testid="packaging-method-dropdown"
+              />
+            </div>
+
+            {/* 제작업체 */}
+            <div className="space-y-2">
+              <Label>제작업체</Label>
+              <SmartDropdown
+                value={form.watch("manufacturer") || ""}
+                onValueChange={(value) => form.setValue("manufacturer", value)}
+                options={(manufacturerOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("manufacturer", value)}
+                placeholder="제작업체 선택"
+                data-testid="manufacturer-dropdown"
+              />
+            </div>
+          </div>
+
+          {/* 결제 정보 */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* 결제상태 */}
+            <div className="space-y-2">
+              <Label>결제상태</Label>
+              <SmartDropdown
+                value={form.watch("paymentStatus") || ""}
+                onValueChange={(value) => form.setValue("paymentStatus", value)}
+                options={(paymentStatusOptions as any[])?.map((opt: any) => opt.value) || []}
+                onAddOption={(value) => handleAddOption("paymentStatus", value)}
+                placeholder="결제상태 선택"
+                allowCustom={false} // 결제상태는 고정 옵션만
+                data-testid="payment-status-dropdown"
+              />
+            </div>
+
+            {/* 결제금액 */}
+            <div className="space-y-2">
+              <Label>결제금액</Label>
+              <Input
+                {...form.register("paymentAmount")}
+                placeholder="예: 1,200,000원"
+                data-testid="payment-amount-input"
+              />
+            </div>
+          </div>
+
+          {/* 파일 업로드 */}
+          <div className="space-y-2">
+            <Label>파일 업로드</Label>
+            <div className="border-2 border-dashed border-gray-200 rounded-lg p-6 text-center hover:border-gray-300 transition-colors">
+              <Upload className="mx-auto h-8 w-8 text-gray-400 mb-2" />
+              <p className="text-sm text-gray-600">파일을 여기에 드래그하거나 클릭하여 업로드</p>
+              <input
+                type="file"
+                multiple
+                className="hidden"
+                data-testid="file-upload"
+                accept="image/*,.pdf,.ai,.eps"
+              />
+            </div>
+          </div>
+
+          {/* 메모 */}
+          <div className="space-y-2">
+            <Label>메모</Label>
+            <Textarea
+              {...form.register("memo")}
+              placeholder="추가 메모나 특별 요청사항을 입력하세요"
+              rows={3}
+              data-testid="memo-textarea"
+            />
+          </div>
+
+          {/* 버튼 */}
+          <div className="flex justify-end gap-3 pt-4">
+            {onClose && (
+              <Button type="button" variant="outline" onClick={onClose}>
+                취소
+              </Button>
+            )}
+            <Button
+              type="submit"
+              disabled={createMutation.isPending}
+              data-testid="save-work-log"
+            >
+              {createMutation.isPending ? "저장 중..." : "작업일지 저장"}
+            </Button>
+          </div>
+        </form>
+      </CardContent>
+    </Card>
+  );
+}

@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { insertOrderSchema, type Vendor } from "@shared/schema";
+import { insertWorkLogSchema, type Vendor } from "@shared/schema";
 import { apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Save, FileText, RotateCcw, CheckCircle } from "lucide-react";
 import { z } from "zod";
 
-const formSchema = insertOrderSchema.extend({
+const formSchema = insertWorkLogSchema.extend({
   handkerchiefSize: z.coerce.number().refine(val => val === 50 || val === 60, {
     message: "손수건 사이즈는 50cm 또는 60cm여야 합니다"
   }),
