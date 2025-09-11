@@ -19,13 +19,40 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   // ============= 작업일지 API =============
 
-  // 모든 작업일지 조회
-  app.get("/api/work-logs", async (req, res) => {
+  // 작업일지 통계 요약 (구체적인 라우트를 먼저 정의)
+  app.get("/api/work-logs/stats/summary", async (req, res) => {
     try {
       const workLogs = await storage.getWorkLogs();
-      res.json(workLogs);
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      
+      // 통계 계산
+      const todayDelivery = workLogs.filter(log => {
+        if (!log.deliveryRequest) return false;
+        const deliveryDate = new Date(log.deliveryRequest);
+        return deliveryDate.toDateString() === today.toDateString();
+      }).length;
+      
+      const overdueOrders = workLogs.filter(log => {
+        if (!log.deliveryRequest) return false;
+        const deliveryDate = new Date(log.deliveryRequest);
+        return deliveryDate < today;
+      }).length;
+      
+      const pendingPayment = workLogs.filter(log => 
+        !log.paymentStatus || log.paymentStatus === "미입금"
+      ).length;
+      
+      const missingFiles = workLogs.filter(log => !log.fileUploaded).length;
+      
+      res.json({
+        todayDelivery,
+        overdueOrders,
+        pendingPayment,
+        missingFiles
+      });
     } catch (error) {
-      res.status(500).json({ message: "작업일지 목록을 불러올 수 없습니다" });
+      res.status(500).json({ message: "통계를 불러올 수 없습니다" });
     }
   });
 
@@ -40,6 +67,16 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
       
       const workLogs = await storage.getWorkLogs(year, month);
+      res.json(workLogs);
+    } catch (error) {
+      res.status(500).json({ message: "작업일지 목록을 불러올 수 없습니다" });
+    }
+  });
+
+  // 모든 작업일지 조회
+  app.get("/api/work-logs", async (req, res) => {
+    try {
+      const workLogs = await storage.getWorkLogs();
       res.json(workLogs);
     } catch (error) {
       res.status(500).json({ message: "작업일지 목록을 불러올 수 없습니다" });

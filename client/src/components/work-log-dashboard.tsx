@@ -15,11 +15,13 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { WorkLogForm } from "./work-log-form";
+import { NotionUpload } from "./notion-upload";
 import { useState } from "react";
 import { isOverdue, isToday } from "@shared/schema";
 
 export function WorkLogDashboard() {
   const [showForm, setShowForm] = useState(false);
+  const [showUpload, setShowUpload] = useState(false);
   const queryClient = useQueryClient();
   
   // 현재 선택된 년도와 월 (기본값: 현재 년월)
@@ -157,14 +159,24 @@ export function WorkLogDashboard() {
           <h1 className="text-3xl font-bold text-gray-900">작업일지 대시보드</h1>
           <p className="text-gray-600 mt-1">손수건 주문 제작 현황을 한눈에 확인하세요</p>
         </div>
-        <Button 
-          onClick={() => setShowForm(true)}
-          className="bg-blue-600 hover:bg-blue-700"
-          data-testid="new-work-log-button"
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          새 작업일지
-        </Button>
+        <div className="flex gap-3">
+          <Button 
+            onClick={() => setShowUpload(true)}
+            className="bg-green-600 hover:bg-green-700"
+            data-testid="upload-notion-button"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            노션 자료 업로드
+          </Button>
+          <Button 
+            onClick={() => setShowForm(true)}
+            className="bg-blue-600 hover:bg-blue-700"
+            data-testid="new-work-log-button"
+          >
+            <Plus className="mr-2 h-4 w-4" />
+            새 작업일지
+          </Button>
+        </div>
       </div>
 
       {/* 통계 카드들 */}
@@ -310,6 +322,23 @@ export function WorkLogDashboard() {
               onSuccess={() => {
                 setShowForm(false);
                 // React Query 캐시 무효화로 데이터 새로고침
+                queryClient.invalidateQueries({ queryKey: ["/api/work-logs", selectedYear, selectedMonth] });
+                queryClient.invalidateQueries({ queryKey: ["/api/work-logs/stats/summary"] });
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* 노션 자료 업로드 모달 */}
+      {showUpload && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <NotionUpload
+              onClose={() => setShowUpload(false)}
+              onSuccess={() => {
+                setShowUpload(false);
+                // 업로드 완료 후 데이터 새로고침
                 queryClient.invalidateQueries({ queryKey: ["/api/work-logs", selectedYear, selectedMonth] });
                 queryClient.invalidateQueries({ queryKey: ["/api/work-logs/stats/summary"] });
               }}
