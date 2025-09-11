@@ -2,7 +2,7 @@ import { WorkLog, DropdownOption, InsertWorkLog, InsertDropdownOption } from "@s
 
 export interface IStorage {
   // 작업일지 관련
-  getWorkLogs(): Promise<WorkLog[]>;
+  getWorkLogs(year?: number, month?: number): Promise<WorkLog[]>;
   getWorkLog(id: string): Promise<WorkLog | null>;
   createWorkLog(data: InsertWorkLog): Promise<WorkLog>;
   updateWorkLog(id: string, data: Partial<InsertWorkLog>): Promise<WorkLog | null>;
@@ -96,8 +96,19 @@ export class MemStorage implements IStorage {
   }
 
   // 작업일지 관련 메소드들
-  async getWorkLogs(): Promise<WorkLog[]> {
-    return [...this.workLogs].sort((a, b) => 
+  async getWorkLogs(year?: number, month?: number): Promise<WorkLog[]> {
+    let filteredLogs = [...this.workLogs];
+    
+    // 년도와 월로 필터링
+    if (year !== undefined && month !== undefined) {
+      filteredLogs = filteredLogs.filter(log => {
+        const orderDate = new Date(log.orderDate);
+        return orderDate.getFullYear() === year && orderDate.getMonth() + 1 === month;
+      });
+    }
+    
+    // 최신순으로 정렬
+    return filteredLogs.sort((a, b) => 
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   }

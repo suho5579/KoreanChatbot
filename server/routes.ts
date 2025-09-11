@@ -29,6 +29,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // 월별 작업일지 조회 (명시적 경로)
+  app.get("/api/work-logs/:year/:month", async (req, res) => {
+    try {
+      const year = parseInt(req.params.year);
+      const month = parseInt(req.params.month);
+      
+      if (isNaN(year) || isNaN(month) || month < 1 || month > 12) {
+        return res.status(400).json({ message: "유효하지 않은 연도 또는 월입니다" });
+      }
+      
+      const workLogs = await storage.getWorkLogs(year, month);
+      res.json(workLogs);
+    } catch (error) {
+      res.status(500).json({ message: "작업일지 목록을 불러올 수 없습니다" });
+    }
+  });
+
   // 작업일지 상세 조회
   app.get("/api/work-logs/:id", async (req, res) => {
     try {
