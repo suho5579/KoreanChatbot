@@ -726,6 +726,14 @@ function parseNotionMarkdown(content: string, filename: string) {
       return amountString.replace(/[,원]/g, '');
     };
     
+    // 라벨 주문인지 손수건 주문인지 감지
+    const isLabelOrder = content.includes('라벨') || 
+                        /\d+X\d+mm|\d+x\d+mm|\d+컷/.test(content) ||
+                        /라벨.*주문|주문.*라벨/.test(content);
+    
+    // 라벨 주문과 손수건 주문의 공통 필드 처리
+    const orderDetails = extractField('비고') || extractField('사이즈') || '';
+    
     // 노션 필드를 작업일지 스키마로 매핑
     const workLog = {
       customerName,
@@ -733,12 +741,12 @@ function parseNotionMarkdown(content: string, filename: string) {
       orderChannel: extractField('주문경로') || '기타',
       consultChannel: extractField('상담채널') || '기타',
       contactName: extractField('대화명'),
-      productSize: extractField('사이즈') || '50cm',
+      productSize: extractField('사이즈') || (isLabelOrder ? '라벨' : '50cm'),
       quantity: extractField('수량') || '1',
       deliveryRequest: parseDate(extractField('출고요청')),
       fileUploaded: extractField('파일과 미디어') ? '업로드됨' : '미업로드',
-      memo: `노션 파일: ${filename}${extractField('비고') ? ` - ${extractField('비고')}` : ''}`,
-      paymentStatus: mapPaymentStatus(extractField('결제상태')),
+      memo: `${isLabelOrder ? '[라벨주문]' : '[손수건]'} 노션 파일: ${filename}${orderDetails ? ` - ${orderDetails}` : ''}`,
+      paymentStatus: mapPaymentStatus(extractField('결제상태')) || mapPaymentStatus(extractField('결제')),
       paymentAmount: parseAmount(extractField('결제금액')),
       threadColor: extractField('봉제실색'),
       packagingMethod: extractField('포장방법'),
