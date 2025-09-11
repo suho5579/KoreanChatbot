@@ -27,8 +27,8 @@ const COLUMN_MAPPINGS = {
   '주문채널': 'orderChannel',
   '접수경로': 'orderChannel',
   
-  '상담채널': 'consultationChannel', 
-  '문의채널': 'consultationChannel',
+  '상담채널': 'consultChannel', 
+  '문의채널': 'consultChannel',
   
   '사이즈': 'productSize',
   '규격': 'productSize',
@@ -46,31 +46,30 @@ const COLUMN_MAPPINGS = {
   '입금상태': 'paymentStatus',
   '결제': 'paymentStatus',
   
-  '예상금액': 'estimatedCost',
-  '견적': 'estimatedCost',
-  '예상비용': 'estimatedCost',
-  
-  '실제금액': 'actualCost',
-  '실비용': 'actualCost',
-  '최종금액': 'actualCost',
+  '예상금액': 'paymentAmount',
+  '견적': 'paymentAmount',
+  '예상비용': 'paymentAmount',
+  '실제금액': 'paymentAmount',
+  '실비용': 'paymentAmount',
+  '최종금액': 'paymentAmount',
   
   '파일업로드': 'fileUploaded',
   '파일첨부': 'fileUploaded',
   '디자인파일': 'fileUploaded',
   
-  '메모': 'notes',
-  '비고': 'notes',
-  '참고사항': 'notes',
-  '특이사항': 'notes'
+  '메모': 'memo',
+  '비고': 'memo',
+  '참고사항': 'memo',
+  '특이사항': 'memo'
 };
 
 // 값 변환 함수들
-const parseDate = (value: any): Date | null => {
-  if (!value) return null;
+const parseDate = (value: any): Date | undefined => {
+  if (!value) return undefined;
   if (value instanceof Date) return value;
   
   const parsed = new Date(value);
-  return isNaN(parsed.getTime()) ? null : parsed;
+  return isNaN(parsed.getTime()) ? undefined : parsed;
 };
 
 const parseBoolean = (value: any): boolean => {
@@ -82,15 +81,24 @@ const parseBoolean = (value: any): boolean => {
   return Boolean(value);
 };
 
-const parseNumber = (value: any): number => {
-  if (typeof value === 'number') return value;
+const parseFileUploaded = (value: any): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'boolean') {
+    return value ? '업로드됨' : '';
+  }
+  return String(value || '');
+};
+
+const parsePaymentAmount = (value: any): string => {
+  if (typeof value === 'string') return value;
+  if (typeof value === 'number') return value.toString();
   if (typeof value === 'string') {
     // 숫자가 아닌 문자 제거 (쉼표, 원 기호 등)
     const cleaned = value.replace(/[^\d.]/g, '');
     const parsed = parseFloat(cleaned);
-    return isNaN(parsed) ? 0 : parsed;
+    return isNaN(parsed) ? '0' : parsed.toString();
   }
-  return 0;
+  return '0';
 };
 
 // 노션 행 데이터를 WorkLog로 변환
@@ -110,12 +118,11 @@ export function convertNotionRowToWorkLog(row: NotionRow): InsertWorkLog | null 
           break;
           
         case 'fileUploaded':
-          workLogData[workLogField] = parseBoolean(value);
+          workLogData[workLogField] = parseFileUploaded(value);
           break;
           
-        case 'estimatedCost':
-        case 'actualCost':
-          workLogData[workLogField] = parseNumber(value);
+        case 'paymentAmount':
+          workLogData[workLogField] = parsePaymentAmount(value);
           break;
           
         case 'quantity':
@@ -123,7 +130,8 @@ export function convertNotionRowToWorkLog(row: NotionRow): InsertWorkLog | null 
           break;
           
         default:
-          workLogData[workLogField] = String(value);
+          // Type safe assignment for other string fields
+          (workLogData as any)[workLogField] = String(value);
           break;
       }
     }
@@ -134,11 +142,10 @@ export function convertNotionRowToWorkLog(row: NotionRow): InsertWorkLog | null 
     if (!workLogData.quantity) workLogData.quantity = "1";
     if (!workLogData.productSize) workLogData.productSize = "50cm";
     if (!workLogData.orderChannel) workLogData.orderChannel = "기타";
-    if (!workLogData.consultationChannel) workLogData.consultationChannel = "기타";
+    if (!workLogData.consultChannel) workLogData.consultChannel = "기타";
     if (!workLogData.paymentStatus) workLogData.paymentStatus = "미입금";
-    if (workLogData.fileUploaded === undefined) workLogData.fileUploaded = false;
-    if (!workLogData.estimatedCost) workLogData.estimatedCost = 0;
-    if (!workLogData.actualCost) workLogData.actualCost = 0;
+    if (!workLogData.fileUploaded) workLogData.fileUploaded = "";
+    if (!workLogData.paymentAmount) workLogData.paymentAmount = "0";
     
     // 스키마 검증
     return insertWorkLogSchema.parse(workLogData);
