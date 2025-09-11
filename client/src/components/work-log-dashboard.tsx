@@ -268,48 +268,131 @@ export function WorkLogDashboard() {
               </Button>
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>주문일</TableHead>
-                  <TableHead>주문자</TableHead>
-                  <TableHead>채널</TableHead>
-                  <TableHead>사이즈</TableHead>
-                  <TableHead>수량</TableHead>
-                  <TableHead>출고예정</TableHead>
-                  <TableHead>상태</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {monthlyOrders.map((workLog: any) => (
-                  <TableRow key={workLog.id} data-testid={`work-log-row-${workLog.id}`}>
-                    <TableCell>
-                      {format(new Date(workLog.orderDate), "MM/dd", { locale: ko })}
-                    </TableCell>
-                    <TableCell className="font-medium">{workLog.customerName}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="text-xs">
-                        {workLog.orderChannel}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>{workLog.productSize}</TableCell>
-                    <TableCell>{workLog.quantity}</TableCell>
-                    <TableCell>
-                      {workLog.deliveryRequest ? (
-                        <span className={isOverdue(new Date(workLog.deliveryRequest)) ? "text-red-600" : ""}>
-                          {format(new Date(workLog.deliveryRequest), "MM/dd", { locale: ko })}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400">미정</span>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {getStatusBadge(workLog)}
-                    </TableCell>
+            <div className="overflow-x-auto">
+              <Table className="min-w-[2000px]">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="min-w-[80px]">주문일</TableHead>
+                    <TableHead className="min-w-[100px]">주문자</TableHead>
+                    <TableHead className="min-w-[80px]">주문경로</TableHead>
+                    <TableHead className="min-w-[80px]">상담채널</TableHead>
+                    <TableHead className="min-w-[80px]">대화명</TableHead>
+                    <TableHead className="min-w-[70px]">사이즈</TableHead>
+                    <TableHead className="min-w-[60px]">수량</TableHead>
+                    <TableHead className="min-w-[80px]">봉제실색</TableHead>
+                    <TableHead className="min-w-[80px]">포장방법</TableHead>
+                    <TableHead className="min-w-[90px]">출고요청일</TableHead>
+                    <TableHead className="min-w-[80px]">출고일</TableHead>
+                    <TableHead className="min-w-[80px]">제작업체</TableHead>
+                    <TableHead className="min-w-[80px]">발주일</TableHead>
+                    <TableHead className="min-w-[90px]">원단수령일</TableHead>
+                    <TableHead className="min-w-[80px]">파일</TableHead>
+                    <TableHead className="min-w-[100px]">비고</TableHead>
+                    <TableHead className="min-w-[80px]">결제상태</TableHead>
+                    <TableHead className="min-w-[80px]">결제금액</TableHead>
+                    <TableHead className="min-w-[80px]">입금일</TableHead>
+                    <TableHead className="min-w-[80px]">발행일</TableHead>
+                    <TableHead className="min-w-[80px]">상태</TableHead>
                   </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+                </TableHeader>
+                <TableBody>
+                  {monthlyOrders.map((workLog: any) => (
+                    <TableRow key={workLog.id} data-testid={`work-log-row-${workLog.id}`}>
+                      <TableCell className="text-xs">
+                        {format(new Date(workLog.orderDate), "MM/dd", { locale: ko })}
+                      </TableCell>
+                      <TableCell className="font-medium text-sm">{workLog.customerName}</TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="text-xs">
+                          {workLog.orderChannel}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="secondary" className="text-xs">
+                          {workLog.consultChannel || "-"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{workLog.contactName || "-"}</TableCell>
+                      <TableCell className="text-sm">{workLog.productSize}</TableCell>
+                      <TableCell className="text-sm">{workLog.quantity}</TableCell>
+                      <TableCell className="text-sm">{workLog.threadColor || "-"}</TableCell>
+                      <TableCell className="text-sm">{workLog.packagingMethod || "-"}</TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.deliveryRequest ? (
+                          <span className={isOverdue(new Date(workLog.deliveryRequest)) ? "text-red-600" : ""}>
+                            {format(new Date(workLog.deliveryRequest), "MM/dd", { locale: ko })}
+                          </span>
+                        ) : (
+                          <span className="text-gray-400">미정</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.deliveryDate ? (
+                          format(new Date(workLog.deliveryDate), "MM/dd", { locale: ko })
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">{workLog.manufacturer || "-"}</TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.orderPlacedDate ? (
+                          format(new Date(workLog.orderPlacedDate), "MM/dd", { locale: ko })
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.fabricReceived ? (
+                          format(new Date(workLog.fabricReceived), "MM/dd", { locale: ko })
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm">
+                        {workLog.fileUploaded ? (
+                          <Badge variant="default" className="text-xs bg-green-100 text-green-800">
+                            업로드됨
+                          </Badge>
+                        ) : (
+                          <Badge variant="outline" className="text-xs text-gray-500">
+                            대기
+                          </Badge>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-sm max-w-[100px] truncate" title={workLog.memo}>
+                        {workLog.memo || "-"}
+                      </TableCell>
+                      <TableCell>
+                        <Badge 
+                          variant={workLog.paymentStatus === "입금완료" ? "default" : "secondary"}
+                          className="text-xs"
+                        >
+                          {workLog.paymentStatus || "미정"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-sm">{workLog.paymentAmount || "-"}</TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.paymentDate ? (
+                          format(new Date(workLog.paymentDate), "MM/dd", { locale: ko })
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="text-xs">
+                        {workLog.invoiceDate ? (
+                          format(new Date(workLog.invoiceDate), "MM/dd", { locale: ko })
+                        ) : (
+                          <span className="text-gray-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell>
+                        {getStatusBadge(workLog)}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>
