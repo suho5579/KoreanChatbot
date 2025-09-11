@@ -542,11 +542,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // 모든 업로드된 파일을 배치 처리하여 작업일지 생성
+  // 모든 업로드된 파일을 배치 처리하여 작업일지 생성 (개선된 버전)
   app.post('/api/upload/process-all', async (req, res) => {
     try {
       const fs = await import('fs/promises');
       const path = await import('path');
+      const crypto = await import('crypto');
       
       const uploadDir = 'uploaded_files';
       
@@ -554,10 +555,12 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const files = await fs.readdir(uploadDir);
       
       let processedCount = 0;
+      let skippedCount = 0;
       let errorCount = 0;
       const errors: string[] = [];
+      const processedHashes = new Set<string>();
       
-      console.log(`시작: ${files.length}개 파일 배치 처리`);
+      console.log(`시작: ${files.length}개 파일 배치 처리 (개선된 버전)`);
       
       // 파일들을 배치로 처리 (50개씩)
       for (let i = 0; i < files.length; i += 50) {
@@ -568,11 +571,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const filePath = path.join(uploadDir, filename);
             const content = await fs.readFile(filePath, 'utf-8');
             
+            // 파일 내용의 해시 생성 (중복 방지)
+            const contentHash = crypto.createHash('md5').update(content).digest('hex');
+            if (processedHashes.has(contentHash)) {
+              skippedCount++;
+              continue; // 이미 처리된 파일은 건너뛰기
+            }
+            
+            // 마크다운 파일 형식 검증
+            if (!isValidNotionMarkdown(content)) {
+              skippedCount++;
+              continue; // 유효하지 않은 형식은 건너뛰기
+            }
+            
             // 노션 마크다운 파일 파싱
             const workLogData = parseNotionMarkdown(content, filename);
             
             if (workLogData) {
               await storage.createWorkLog(workLogData);
+              processedHashes.add(contentHash);
               processedCount++;
             } else {
               errorCount++;
@@ -586,17 +603,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         }
         
         // 배치 처리 중간 진행상황 로그
-        console.log(`배치 ${Math.floor(i/50) + 1}/${Math.ceil(files.length/50)} 완료 - 처리됨: ${processedCount}, 오류: ${errorCount}`);
+        console.log(`배치 ${Math.floor(i/50) + 1}/${Math.ceil(files.length/50)} 완료 - 처리됨: ${processedCount}, 건너뜀: ${skippedCount}, 오류: ${errorCount}`);
         
         // CPU 과부하 방지를 위한 잠깐의 대기
         await new Promise(resolve => setTimeout(resolve, 100));
       }
       
-      console.log(`배치 처리 완료 - 총 처리됨: ${processedCount}, 오류: ${errorCount}`);
+      console.log(`배치 처리 완료 - 총 처리됨: ${processedCount}, 건너뜀: ${skippedCount}, 오류: ${errorCount}`);
       
       res.json({
-        message: `배치 처리 완료: ${processedCount}개 성공, ${errorCount}개 실패`,
+        message: `배치 처리 완료: ${processedCount}개 성공, ${skippedCount}개 건너뜀, ${errorCount}개 실패`,
         processedCount,
+        skippedCount,
         errorCount,
         totalFiles: files.length,
         errors: errors.slice(0, 10) // 처음 10개 오류만 반환
@@ -635,6 +653,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   return createServer(app);
+}
+
+// 노션 마크다운 파일 형식 검증 함수 (개선됨)
+function isValidNotionMarkdown(content: string): boolean {
+  try {
+    // 기본적인 텍스트 파일 확인
+    if (content.length === 0) return false;
+    
+    // 바이너리 데이터 감지 (NULL 문자가 많으면 바이너리)
+    const nullBytes = content.split('\0').length - 1;
+    if (nullBytes > content.length * 0.01) return false; // 1% 이상 NULL이면 바이너리로 간주
+    
+    // 노션 마크다운의 특징적인 패턴 확인 (더 유연하게)
+    const hasTitle = /^#\s*.+$/m.test(content); // 제목이 있는지 (공백 더 유연)
+    const hasKoreanText = /[가-힣]/m.test(content); // 한글이 있는지
+    const hasColon = /:/m.test(content); // 콜론이 있는지 (필드 구분자)
+    const hasDatePattern = /\d{4}\/\d{1,2}\/\d{1,2}|\/\d{1,2}/.test(content); // 날짜 패턴
+    const hasKoreanFields = /[가-힣\s]*:/m.test(content); // 한글 필드명
+    
+    // 매우 관대한 조건: 한글이나 제목이나 콜론 중 하나라도 있으면 유효
+    return hasTitle || hasKoreanText || hasColon || hasDatePattern || hasKoreanFields;
+  } catch (error) {
+    // 오류가 발생하면 일단 유효한 것으로 간주 (UTF-8 읽기 오류 등)
+    return true;
+  }
 }
 
 // 노션 마크다운 파일 파싱 함수
