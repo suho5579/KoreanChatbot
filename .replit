@@ -23,7 +23,7 @@ localPort = 35547
 externalPort = 3002
 
 [[ports]]
-localPort = 42363
+localPort = 40753
 externalPort = 3000
 
 [env]
@@ -51,4 +51,4 @@ args = "npm run dev"
 waitForPort = 5000
 
 [agent]
-integrations = ["javascript_mem_db==1.0.0"]
+integrations = ["javascript_mem_db:1.0.0", "javascript_database:1.0.0"]
