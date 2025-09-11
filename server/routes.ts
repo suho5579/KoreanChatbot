@@ -571,25 +571,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
             const filePath = path.join(uploadDir, filename);
             const content = await fs.readFile(filePath, 'utf-8');
             
-            // 파일 내용의 해시 생성 (중복 방지)
-            const contentHash = crypto.createHash('md5').update(content).digest('hex');
-            if (processedHashes.has(contentHash)) {
-              skippedCount++;
-              continue; // 이미 처리된 파일은 건너뛰기
-            }
+            // 파일 내용의 해시 생성 (중복 방지) - 일시적 비활성화
+            // const contentHash = crypto.createHash('md5').update(content).digest('hex');
+            // if (processedHashes.has(contentHash)) {
+            //   skippedCount++;
+            //   continue; // 이미 처리된 파일은 건너뛰기
+            // }
             
-            // 마크다운 파일 형식 검증
-            if (!isValidNotionMarkdown(content)) {
-              skippedCount++;
-              continue; // 유효하지 않은 형식은 건너뛰기
-            }
+            // 마크다운 파일 형식 검증 (일시적 비활성화 - 원본 로직 사용)
+            // if (!isValidNotionMarkdown(content)) {
+            //   skippedCount++;
+            //   continue; // 유효하지 않은 형식은 건너뛰기
+            // }
             
             // 노션 마크다운 파일 파싱
             const workLogData = parseNotionMarkdown(content, filename);
             
             if (workLogData) {
               await storage.createWorkLog(workLogData);
-              processedHashes.add(contentHash);
+              // processedHashes.add(contentHash); // 일시적 비활성화
               processedCount++;
             } else {
               errorCount++;
