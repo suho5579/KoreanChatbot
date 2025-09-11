@@ -194,81 +194,98 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // ============= 기존 주문 관리 API (호환성 유지) =============
+  // ============= 파일 업로드 API =============
 
-  // Get all vendors
-  app.get("/api/vendors", async (req, res) => {
-    try {
-      const vendors = await storage.getVendors();
-      res.json(vendors);
-    } catch (error) {
-      res.status(500).json({ message: "업체 정보를 불러올 수 없습니다" });
-    }
-  });
-
-  // Get all orders (기존 호환성)
-  app.get("/api/orders", async (req, res) => {
-    try {
-      const { status, search } = req.query;
-      
-      let orders;
-      if (status && typeof status === "string") {
-        orders = await storage.getOrdersByStatus(status);
-      } else if (search && typeof search === "string") {
-        orders = await storage.searchOrders(search);
+  // 파일 업로드 설정
+  const upload = multer({
+    dest: 'uploaded_files/',
+    limits: {
+      fileSize: 10 * 1024 * 1024, // 10MB 제한
+      files: 10 // 한 번에 10개 파일까지
+    },
+    fileFilter: (req, file, cb) => {
+      // .md 파일과 이미지 파일만 허용
+      const allowedTypes = ['.md', '.jpg', '.jpeg', '.png', '.gif'];
+      const ext = file.originalname.toLowerCase().split('.').pop();
+      if (allowedTypes.includes('.' + ext)) {
+        cb(null, true);
       } else {
-        orders = await storage.getOrders();
+        cb(new Error('지원하지 않는 파일 형식입니다'));
       }
-      
-      res.json(orders);
-    } catch (error) {
-      res.status(500).json({ message: "주문 목록을 불러올 수 없습니다" });
     }
   });
 
-  // Get order by ID (기존 호환성)
-  app.get("/api/orders/:id", async (req, res) => {
+  // 벌크 파일 업로드 엔드포인트 (10개씩)
+  app.post('/api/upload/bulk', upload.array('files', 10), async (req, res) => {
     try {
-      const order = await storage.getOrder(req.params.id);
-      if (!order) {
-        return res.status(404).json({ message: "주문을 찾을 수 없습니다" });
-      }
-      res.json(order);
-    } catch (error) {
-      res.status(500).json({ message: "주문 정보를 불러올 수 없습니다" });
-    }
-  });
-
-  // Order statistics (기존 호환성)
-  app.get("/api/orders/stats/summary", async (req, res) => {
-    try {
-      const orders = await storage.getOrders();
+      const files = req.files as Express.Multer.File[];
       
-      const stats = {
-        pending: orders.filter(o => o.status === "pending").length,
-        processing: orders.filter(o => o.status === "processing").length,
-        production: orders.filter(o => o.status === "production").length,
-        completed: orders.filter(o => o.status === "completed").length,
-        urgent: orders.filter(o => o.status === "urgent").length,
-      };
+      if (!files || files.length === 0) {
+        return res.status(400).json({ message: '업로드할 파일이 없습니다' });
+      }
 
-      // Calculate totals
-      const ordersWithCosts = orders.filter(o => o.estimatedCost && o.actualCost);
-      let totalEstimatedCost = 0;
-      let totalActualCost = 0;
+      const results = [];
+      
+      for (const file of files) {
+        try {
+          // 파일 정보 저장
+          const fileInfo = {
+            id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            originalName: file.originalname,
+            filename: file.filename,
+            path: file.path,
+            size: file.size,
+            mimetype: file.mimetype,
+            uploadedAt: new Date().toISOString()
+          };
+          
+          results.push({
+            success: true,
+            file: fileInfo
+          });
+        } catch (error) {
+          results.push({
+            success: false,
+            filename: file.originalname,
+            error: error instanceof Error ? error.message : '알 수 없는 오류'
+          });
+        }
+      }
 
-      ordersWithCosts.forEach(order => {
-        totalEstimatedCost += parseFloat(order.estimatedCost || "0");
-        totalActualCost += parseFloat(order.actualCost || "0");
+      res.json({
+        message: `${files.length}개 파일 업로드 완료`,
+        results,
+        successCount: results.filter(r => r.success).length,
+        failCount: results.filter(r => !r.success).length
       });
-
-      (stats as any).totalEstimatedCost = totalEstimatedCost;
-      (stats as any).totalActualCost = totalActualCost;
-      (stats as any).savings = totalEstimatedCost - totalActualCost;
-      
-      res.json(stats);
     } catch (error) {
-      res.status(500).json({ message: "통계 정보를 불러올 수 없습니다" });
+      res.status(500).json({ 
+        message: '파일 업로드 중 오류가 발생했습니다',
+        error: error instanceof Error ? error.message : '알 수 없는 오류'
+      });
+    }
+  });
+
+  // 업로드된 파일 처리 및 작업일지 생성
+  app.post('/api/upload/process', async (req, res) => {
+    try {
+      const { fileIds } = req.body;
+      
+      if (!fileIds || !Array.isArray(fileIds)) {
+        return res.status(400).json({ message: '처리할 파일 ID가 필요합니다' });
+      }
+
+      // 실제 파일 처리 로직은 나중에 구현
+      // 지금은 더미 응답
+      res.json({
+        message: `${fileIds.length}개 파일 처리 완료`,
+        processedCount: fileIds.length
+      });
+    } catch (error) {
+      res.status(500).json({ 
+        message: '파일 처리 중 오류가 발생했습니다',
+        error: error instanceof Error ? error.message : '알 수 없는 오류'
+      });
     }
   });
 
