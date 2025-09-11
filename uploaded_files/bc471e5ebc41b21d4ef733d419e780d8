@@ -1,0 +1,43 @@
+# 데드스캡 포장비 환불
+
+상태: 완료
+담당자: KilO
+발생일: 2025/05/26
+심각도: 낮음
+카테고리: ⭐CS, 🔲손수건
+노력 수준: 작게
+
+## OPP미포장으로 환불
+
+**ISSUE**
+
+기존 주문건: OPP 미포장
+
+이번 주문건: OPP 포장
+
+**WHY**
+
+1. 기존 주문건이 미포장이였고 기존과 동일하게 주문
+2. 미포장에서 포장으로 번복
+    
+    ![image.png](image.png)
+    
+3. 상담자가 여러번 바뀐 과정에서 혼동 (사장님→정우 / 세금계산서 관련)
+
+**SOLUTION**
+
+해당 포장금액 환불드림
+
+현재 사장님의 부재로(출장) 정우가 입금해둠 (-6,000원)
+
+## 하위 작업
+
+- [x]  오류작성 및 환불입금
+
+## 지원 파일
+
+[https://www.notion.so](https://www.notion.so)
+
+[https://www.notion.so](https://www.notion.so)
+
+[https://www.notion.so](https://www.notion.so)
