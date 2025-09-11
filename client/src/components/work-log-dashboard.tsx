@@ -32,12 +32,17 @@ export function WorkLogDashboard() {
     overdueOrders: 0,
     pendingPayment: 0,
     missingFiles: 0
-  }, isLoading: statsLoading } = useQuery({
+  }, isLoading: statsLoading } = useQuery<{
+    todayDelivery: number;
+    overdueOrders: number;
+    pendingPayment: number;
+    missingFiles: number;
+  }>({
     queryKey: ["/api/work-logs/stats/summary"],
   });
 
   // 월별 작업일지 가져오기
-  const { data: monthlyWorkLogs = [], isLoading: logsLoading } = useQuery({
+  const { data: monthlyWorkLogs = [], isLoading: logsLoading } = useQuery<any[]>({
     queryKey: ["/api/work-logs", selectedYear, selectedMonth],
   });
 
