@@ -53,8 +53,8 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
       deliveryDate: workLog.deliveryDate ? new Date(workLog.deliveryDate) : undefined,
       orderPlacedDate: workLog.orderPlacedDate ? new Date(workLog.orderPlacedDate) : undefined,
       fabricReceived: workLog.fabricReceived ? new Date(workLog.fabricReceived) : undefined,
-      paymentDate: workLog.paymentDate ? new Date(workLog.paymentDate) : undefined,
-      invoiceDate: workLog.invoiceDate ? new Date(workLog.invoiceDate) : undefined,
+      paymentDate: workLog.paymentDate || "",
+      invoiceDate: workLog.invoiceDate || "",
       fileUploaded: workLog.fileUploaded || "",
     } : {
       orderDate: new Date(),
@@ -517,65 +517,21 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 입금일 */}
             <div className="space-y-2">
               <Label>입금일</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !form.watch("paymentDate") && "text-muted-foreground"
-                    )}
-                    data-testid="payment-date-picker"
-                  >
-                    <Calendar className="mr-2 h-4 w-4" />
-                    {form.watch("paymentDate") ? (
-                      format(form.watch("paymentDate")!, "PPP", { locale: ko })
-                    ) : (
-                      <span>입금일 선택</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <CalendarComponent
-                    mode="single"
-                    selected={form.watch("paymentDate") || undefined}
-                    onSelect={(date) => form.setValue("paymentDate", date || undefined)}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input
+                {...form.register("paymentDate")}
+                placeholder="예: 2024-01-15 또는 1월 15일"
+                data-testid="payment-date-input"
+              />
             </div>
 
             {/* 발행일 */}
             <div className="space-y-2">
               <Label>발행일</Label>
-              <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "w-full justify-start text-left font-normal",
-                      !form.watch("invoiceDate") && "text-muted-foreground"
-                    )}
-                    data-testid="invoice-date-picker"
-                  >
-                    <Calendar className="mr-2 h-4 w-4" />
-                    {form.watch("invoiceDate") ? (
-                      format(form.watch("invoiceDate")!, "PPP", { locale: ko })
-                    ) : (
-                      <span>발행일 선택</span>
-                    )}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0">
-                  <CalendarComponent
-                    mode="single"
-                    selected={form.watch("invoiceDate") || undefined}
-                    onSelect={(date) => form.setValue("invoiceDate", date || undefined)}
-                    initialFocus
-                  />
-                </PopoverContent>
-              </Popover>
+              <Input
+                {...form.register("invoiceDate")}
+                placeholder="예: 2024-01-15 또는 1월 15일"
+                data-testid="invoice-date-input"
+              />
             </div>
           </div>
 
