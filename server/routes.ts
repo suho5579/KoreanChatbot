@@ -189,7 +189,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       console.log(`📁 업로드 디렉토리: ${UPLOAD_DIR}`);
       console.log(`📁 에셋 디렉토리: ${ASSETS_DIR}`);
       
-      let allFiles: string[] = [];
+      let allFiles: Array<{ file: string; dir: string }> = [];
       let uploadedFiles: string[] = [];
       let assetFiles: string[] = [];
       
@@ -314,7 +314,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
             successCount++;
           }
         } catch (fileError) {
-          console.error(`파일 처리 오류 ${filename}:`, fileError);
+          console.error(`파일 처리 오류 ${fileInfo.file}:`, fileError);
           errorCount++;
         }
       }
@@ -431,23 +431,14 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // 작업일지 수정
   app.put("/api/work-logs/:id", async (req, res) => {
     try {
-      console.log("PUT /api/work-logs/:id - Request body:", JSON.stringify(req.body, null, 2));
-      console.log("PUT /api/work-logs/:id - ID:", req.params.id);
-      
       const validatedData = insertWorkLogSchema.parse(req.body);
-      console.log("PUT /api/work-logs/:id - Validation successful");
-      
       const workLog = await storage.updateWorkLog(req.params.id, validatedData);
-      console.log("PUT /api/work-logs/:id - Storage update result:", workLog ? "success" : "not found");
-      
       if (!workLog) {
         return res.status(404).json({ message: "작업일지를 찾을 수 없습니다" });
       }
       res.json(workLog);
     } catch (error) {
-      console.error("PUT /api/work-logs/:id - Error occurred:", error);
       if (error instanceof z.ZodError) {
-        console.error("PUT /api/work-logs/:id - Zod validation error:", fromZodError(error).details);
         return res.status(400).json({
           message: "입력 정보 오류",
           errors: fromZodError(error).details
