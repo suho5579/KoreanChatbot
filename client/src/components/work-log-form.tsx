@@ -1,8 +1,8 @@
 import { useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Calendar, Upload, X } from "lucide-react";
+import { Calendar, Upload, X, Plus } from "lucide-react";
 import { format } from "date-fns";
 import { ko } from "date-fns/locale";
 
@@ -65,6 +65,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
       paymentDate: workLog.paymentDate || "",
       invoiceDate: workLog.invoiceDate || "",
       fileUploaded: workLog.fileUploaded || "",
+      fileNames: workLog.fileNames || [],
     } : {
       orderDate: new Date(),
       customerName: "",
@@ -79,8 +80,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
       paymentStatus: "",
       paymentAmount: "",
       memo: "",
+      fileNames: [],
     },
   });
+
+  // 파일명 배열 관리
+  const { fields: fileNameFields, append: appendFileName, remove: removeFileName } = useFieldArray({
+    control: form.control,
+    name: "fileNames"
+  });
+
+  // 파일명 추가 함수
+  const addFileName = () => {
+    if (fileNameFields.length < 10) {
+      appendFileName("");
+    }
+  };
 
   // 드롭다운 옵션들 가져오기
   const { data: orderChannelOptions = [] } = useQuery({
@@ -620,6 +635,69 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                 placeholder="예: 2024-01-15 또는 1월 15일"
                 data-testid="invoice-date-input"
               />
+            </div>
+          </div>
+
+          {/* 파일명 관리 */}
+          <div className="space-y-4">
+            <div>
+              <Label className="text-base font-medium">파일명</Label>
+              <p className="text-sm text-gray-600 mt-1">
+                고객 파일을 인쇄용으로 수정할 때 사용할 파일명을 입력하세요 (최대 10개)
+              </p>
+            </div>
+            
+            {/* 파일명 목록 */}
+            <div className="space-y-3">
+              {fileNameFields.map((field, index) => (
+                <div key={field.id} className="flex gap-2 items-center">
+                  <div className="flex-1">
+                    <Input
+                      {...form.register(`fileNames.${index}` as const)}
+                      placeholder={`파일명 ${index + 1} (예: handkerchief_design_01.ai)`}
+                      maxLength={100}
+                      data-testid={`file-name-input-${index}`}
+                    />
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => removeFileName(index)}
+                    data-testid={`remove-file-name-${index}`}
+                    className="shrink-0"
+                  >
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ))}
+              
+              {/* 파일명 추가 버튼 */}
+              {fileNameFields.length < 10 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addFileName}
+                  className="w-full"
+                  data-testid="add-file-name-button"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  파일명 추가 ({fileNameFields.length}/10)
+                </Button>
+              )}
+              
+              {fileNameFields.length === 0 && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={addFileName}
+                  className="w-full"
+                  data-testid="add-first-file-name-button"
+                >
+                  <Plus className="h-4 w-4 mr-2" />
+                  첫 번째 파일명 추가
+                </Button>
+              )}
             </div>
           </div>
 
