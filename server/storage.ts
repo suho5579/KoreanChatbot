@@ -1,4 +1,4 @@
-import { WorkLog, DropdownOption, InsertWorkLog, InsertDropdownOption, workLogs, dropdownOptions } from "@shared/schema";
+import { WorkLog, DropdownOption, InsertWorkLog, InsertDropdownOption, InsertComment, SelectComment, workLogs, dropdownOptions, comments } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, gte, lt, desc, or } from "drizzle-orm";
 
@@ -23,12 +23,18 @@ export interface IStorage {
     missingFiles: number;
     recentOrders: WorkLog[];
   }>;
+  
+  // 댓글 관련
+  getComments(workLogId: string, fieldKey?: string): Promise<SelectComment[]>;
+  createComment(data: InsertComment): Promise<SelectComment>;
+  deleteComment(id: string): Promise<boolean>;
 }
 
 // 메모리 스토리지 구현 (백업용)
 export class MemStorage implements IStorage {
   private workLogs: WorkLog[] = [];
   private dropdownOptions: DropdownOption[] = [];
+  private comments: SelectComment[] = [];
   private nextId = 1;
 
   constructor() {
@@ -258,6 +264,36 @@ export class MemStorage implements IStorage {
       recentOrders
     };
   }
+  
+  // 댓글 관련 메소드들
+  async getComments(workLogId: string, fieldKey?: string): Promise<SelectComment[]> {
+    let filtered = this.comments.filter(comment => comment.workLogId === workLogId);
+    
+    if (fieldKey) {
+      filtered = filtered.filter(comment => comment.fieldKey === fieldKey);
+    }
+    
+    return filtered.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  }
+
+  async createComment(data: InsertComment): Promise<SelectComment> {
+    const newComment: SelectComment = {
+      ...data,
+      id: `comment_${this.nextId++}`,
+      createdAt: new Date(),
+    };
+    
+    this.comments.push(newComment);
+    return newComment;
+  }
+
+  async deleteComment(id: string): Promise<boolean> {
+    const index = this.comments.findIndex(comment => comment.id === id);
+    if (index === -1) return false;
+
+    this.comments.splice(index, 1);
+    return true;
+  }
 }
 
 // 데이터베이스 스토리지 구현
@@ -480,6 +516,34 @@ export class DatabaseStorage implements IStorage {
       missingFiles,
       recentOrders
     };
+  }
+  
+  // 댓글 관련 메소드들
+  async getComments(workLogId: string, fieldKey?: string): Promise<SelectComment[]> {
+    if (fieldKey) {
+      return await db.select()
+        .from(comments)
+        .where(and(
+          eq(comments.workLogId, workLogId),
+          eq(comments.fieldKey, fieldKey)
+        ))
+        .orderBy(desc(comments.createdAt));
+    }
+    
+    return await db.select()
+      .from(comments)
+      .where(eq(comments.workLogId, workLogId))
+      .orderBy(desc(comments.createdAt));
+  }
+
+  async createComment(data: InsertComment): Promise<SelectComment> {
+    const result = await db.insert(comments).values(data).returning();
+    return result[0];
+  }
+
+  async deleteComment(id: string): Promise<boolean> {
+    const result = await db.delete(comments).where(eq(comments.id, id));
+    return (result.rowCount ?? 0) > 0;
   }
 }
 

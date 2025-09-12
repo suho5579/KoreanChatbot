@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { z } from "zod";
 import { fromZodError } from "zod-validation-error";
 import { storage } from "./storage";
-import { insertWorkLogSchema, insertDropdownOptionSchema, type InsertWorkLog } from "@shared/schema";
+import { insertWorkLogSchema, insertDropdownOptionSchema, insertCommentSchema, type InsertWorkLog } from "@shared/schema";
 import multer from "multer";
 import * as XLSX from "xlsx";
 import Papa from "papaparse";
@@ -928,6 +928,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
         message: '파일 처리 중 오류가 발생했습니다',
         error: error instanceof Error ? error.message : '알 수 없는 오류'
       });
+    }
+  });
+
+  // ============= 댓글 API =============
+  
+  app.get('/api/work-logs/:id/comments', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { fieldKey } = req.query;
+      const comments = await storage.getComments(id, fieldKey as string);
+      res.json(comments);
+    } catch (error) {
+      console.error('[GET /api/work-logs/:id/comments] Error:', error);
+      res.status(500).json({ error: "댓글 조회 실패" });
+    }
+  });
+
+  app.post('/api/work-logs/:id/comments', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertCommentSchema.parse({
+        ...req.body,
+        workLogId: id
+      });
+      const comment = await storage.createComment(validatedData);
+      res.status(201).json(comment);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: fromZodError(error).toString() });
+        return;
+      }
+      console.error('[POST /api/work-logs/:id/comments] Error:', error);
+      res.status(500).json({ error: "댓글 생성 실패" });
+    }
+  });
+
+  app.delete('/api/comments/:id', async (req, res) => {
+    try {
+      const { id } = req.params;
+      const success = await storage.deleteComment(id);
+      if (!success) {
+        res.status(404).json({ error: "댓글을 찾을 수 없습니다" });
+        return;
+      }
+      res.json({ success: true });
+    } catch (error) {
+      console.error('[DELETE /api/comments/:id] Error:', error);
+      res.status(500).json({ error: "댓글 삭제 실패" });
     }
   });
 

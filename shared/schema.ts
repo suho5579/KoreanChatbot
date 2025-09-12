@@ -71,6 +71,23 @@ export type WorkLog = typeof workLogs.$inferSelect;
 export type DropdownOption = typeof dropdownOptions.$inferSelect;
 export type InsertDropdownOption = z.infer<typeof insertDropdownOptionSchema>;
 
+// Comments table for field-specific comments
+export const comments = pgTable('comments', {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  workLogId: varchar("work_log_id").notNull().references(() => workLogs.id, { onDelete: 'cascade' }),
+  fieldKey: varchar("field_key").notNull(), // 어떤 필드에 대한 댓글인지 (예: "customerName", "orderDate")
+  text: text("text").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertCommentSchema = createInsertSchema(comments).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertComment = z.infer<typeof insertCommentSchema>;
+export type SelectComment = typeof comments.$inferSelect;
+
 // 통계 요약 타입
 export type StatsSummary = {
   todayDelivery: number;
