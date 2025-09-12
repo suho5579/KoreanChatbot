@@ -21,6 +21,7 @@ export const workLogs = pgTable("work_logs", {
   orderPlacedDate: timestamp("order_placed_date"), // 발주일
   fabricReceived: timestamp("fabric_received"), // 원단수령
   fileUploaded: text("file_uploaded"), // 파일과 미디어 (파일 경로)
+  fileNames: text("file_names").array(), // 파일명 목록 (최대 10개)
   memo: text("memo"), // 비고
   paymentStatus: text("payment_status"), // 결제상태
   paymentAmount: text("payment_amount"), // 결제금액
@@ -59,6 +60,8 @@ export const insertWorkLogSchema = createInsertSchema(workLogs).omit({
   fabricReceived: z.coerce.date().optional().nullable(),
   paymentDate: z.coerce.date().optional().nullable(),
   invoiceDate: z.coerce.date().optional().nullable(),
+  // 파일명 배열 (최대 10개, 각각 최대 100자)
+  fileNames: z.array(z.string().max(100, "파일명은 100자 이하로 입력해주세요")).max(10, "파일명은 최대 10개까지 등록할 수 있습니다").optional(),
 });
 
 export const insertDropdownOptionSchema = createInsertSchema(dropdownOptions).omit({
