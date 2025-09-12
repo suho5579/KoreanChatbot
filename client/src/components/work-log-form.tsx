@@ -218,6 +218,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
+                  {form.watch("orderDate") && (
+                    <div className="p-2 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("orderDate", undefined);
+                          setDatePopovers(prev => ({ ...prev, orderDate: false }));
+                        }}
+                        data-testid="clear-order-date"
+                      >
+                        선택 해제
+                      </Button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
               {form.formState.errors.orderDate && (
@@ -391,6 +407,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
+                  {form.watch("orderPlacedDate") && (
+                    <div className="p-2 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("orderPlacedDate", undefined);
+                          setDatePopovers(prev => ({ ...prev, orderPlacedDate: false }));
+                        }}
+                        data-testid="clear-order-placed-date"
+                      >
+                        선택 해제
+                      </Button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
             </div>
@@ -426,6 +458,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
+                  {form.watch("fabricReceived") && (
+                    <div className="p-2 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("fabricReceived", undefined);
+                          setDatePopovers(prev => ({ ...prev, fabricReceived: false }));
+                        }}
+                        data-testid="clear-fabric-received-date"
+                      >
+                        선택 해제
+                      </Button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
             </div>
@@ -464,6 +512,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
+                  {form.watch("deliveryRequest") && (
+                    <div className="p-2 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("deliveryRequest", undefined);
+                          setDatePopovers(prev => ({ ...prev, deliveryRequest: false }));
+                        }}
+                        data-testid="clear-delivery-request-date"
+                      >
+                        선택 해제
+                      </Button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
             </div>
@@ -499,6 +563,22 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
+                  {form.watch("deliveryDate") && (
+                    <div className="p-2 border-t">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => {
+                          form.setValue("deliveryDate", undefined);
+                          setDatePopovers(prev => ({ ...prev, deliveryDate: false }));
+                        }}
+                        data-testid="clear-delivery-date"
+                      >
+                        선택 해제
+                      </Button>
+                    </div>
+                  )}
                 </PopoverContent>
               </Popover>
             </div>
