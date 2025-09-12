@@ -61,7 +61,7 @@ export const insertWorkLogSchema = createInsertSchema(workLogs).omit({
   paymentDate: z.coerce.date().optional().nullable(),
   invoiceDate: z.coerce.date().optional().nullable(),
   // 파일명 배열 (최대 10개, 각각 최대 100자)
-  fileNames: z.array(z.string().max(100, "파일명은 100자 이하로 입력해주세요")).max(10, "파일명은 최대 10개까지 등록할 수 있습니다").optional(),
+  fileNames: z.array(z.string().max(100, "파일명은 100자 이하로 입력해주세요")).max(10, "파일명은 최대 10개까지 등록할 수 있습니다").default([]),
 });
 
 export const insertDropdownOptionSchema = createInsertSchema(dropdownOptions).omit({

@@ -85,7 +85,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
   });
 
   // 파일명 배열 관리
-  const { fields: fileNameFields, append: appendFileName, remove: removeFileName } = useFieldArray({
+  const { fields: fileNameFields, append: appendFileName, remove: removeFileName } = useFieldArray<InsertWorkLog, "fileNames", "id">({
     control: form.control,
     name: "fileNames"
   });
