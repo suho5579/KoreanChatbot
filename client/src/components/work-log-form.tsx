@@ -215,10 +215,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
 
             {/* 주문자 */}
             <div className="space-y-2">
-              <Label>주문자 *</Label>
+              <Label>주문자 및 주소 *</Label>
               <Input
                 {...form.register("customerName")}
-                placeholder="주문자명을 입력하세요"
+                placeholder="주문자명과 주소를 입력하세요"
                 data-testid="customer-name-input"
               />
               {form.formState.errors.customerName && (
@@ -350,7 +350,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 발주일 */}
             <div className="space-y-2">
-              <Label>발주일</Label>
+              <Label>외주업체 발주일</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -365,7 +365,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     {form.watch("orderPlacedDate") ? (
                       format(form.watch("orderPlacedDate")!, "PPP", { locale: ko })
                     ) : (
-                      <span>발주일 선택</span>
+                      <span>외주업체 발주일 선택</span>
                     )}
                   </Button>
                 </PopoverTrigger>
@@ -417,7 +417,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 출고요청일 */}
             <div className="space-y-2">
-              <Label>출고요청일</Label>
+              <Label>고객 출고 요청일</Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
@@ -432,7 +432,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     {form.watch("deliveryRequest") ? (
                       format(form.watch("deliveryRequest")!, "PPP", { locale: ko })
                     ) : (
-                      <span>출고요청일 선택</span>
+                      <span>고객 출고 요청일 선택</span>
                     )}
                   </Button>
                 </PopoverTrigger>

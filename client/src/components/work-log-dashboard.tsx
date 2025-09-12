@@ -428,7 +428,7 @@ export function WorkLogDashboard() {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="min-w-[80px]">주문일</TableHead>
-                        <TableHead className="min-w-[100px]">주문자</TableHead>
+                        <TableHead className="min-w-[100px]">주문자 및 주소</TableHead>
                         <TableHead className="min-w-[80px]">주문경로</TableHead>
                         <TableHead className="min-w-[80px]">상담채널</TableHead>
                         <TableHead className="min-w-[80px]">대화명</TableHead>
@@ -436,10 +436,10 @@ export function WorkLogDashboard() {
                         <TableHead className="min-w-[60px]">수량</TableHead>
                         <TableHead className="min-w-[80px]">봉제실색</TableHead>
                         <TableHead className="min-w-[80px]">포장방법</TableHead>
-                        <TableHead className="min-w-[90px]">출고요청일</TableHead>
+                        <TableHead className="min-w-[90px]">고객 출고 요청일</TableHead>
                         <TableHead className="min-w-[80px]">출고일</TableHead>
                         <TableHead className="min-w-[80px]">제작업체</TableHead>
-                        <TableHead className="min-w-[80px]">발주일</TableHead>
+                        <TableHead className="min-w-[80px]">외주업체 발주일</TableHead>
                         <TableHead className="min-w-[90px]">원단수령일</TableHead>
                         <TableHead className="min-w-[80px]">파일</TableHead>
                         <TableHead className="min-w-[100px]">비고</TableHead>
