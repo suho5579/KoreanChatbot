@@ -71,6 +71,14 @@ export type WorkLog = typeof workLogs.$inferSelect;
 export type DropdownOption = typeof dropdownOptions.$inferSelect;
 export type InsertDropdownOption = z.infer<typeof insertDropdownOptionSchema>;
 
+// 통계 요약 타입
+export type StatsSummary = {
+  todayDelivery: number;
+  overdueOrders: number;
+  pendingPayment: number;
+  missingFiles: number;
+};
+
 // 기본 드롭다운 옵션들
 export const defaultDropdownOptions = {
   orderChannel: ["스스", "이메일", "카톡관리자", "재주문"],

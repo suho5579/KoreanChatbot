@@ -16,8 +16,8 @@ import {
 } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { WorkLogForm } from "./work-log-form";
-import { BulkUpload } from "./bulk-upload";
 import { isOverdue, isToday } from "@shared/schema";
+import type { WorkLog, StatsSummary } from "@shared/schema";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
@@ -37,25 +37,27 @@ export function WorkLogDashboard() {
   const queryClient = useQueryClient();
 
   // ✅ 모든 useQuery Hook을 조건부 옵션 없이 일관되게 배치
-  const { data: stats = {
-    todayDelivery: 0,
-    overdueOrders: 0,
-    pendingPayment: 0,
-    missingFiles: 0
-  }, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<StatsSummary>({
     queryKey: ["/api/work-logs/stats/summary"],
+    initialData: {
+      todayDelivery: 0,
+      overdueOrders: 0,
+      pendingPayment: 0,
+      missingFiles: 0
+    }
   });
 
-  const { data: monthlyWorkLogs = [], isLoading: logsLoading, refetch } = useQuery({
+  const { data: monthlyWorkLogs, isLoading: logsLoading, refetch } = useQuery<WorkLog[]>({
     queryKey: ["/api/work-logs", selectedYear, selectedMonth],
+    initialData: []
   });
   
   // ✅ 모든 useMemo Hook
-  const filteredWorkLogs = useMemo(() => {
+  const filteredWorkLogs = useMemo<WorkLog[]>(() => {
     let filtered = monthlyWorkLogs;
     
     if (searchTerm) {
-      filtered = filtered.filter((log: any) => 
+      filtered = filtered.filter((log: WorkLog) => 
         log.customerName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.contactName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         log.memo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -64,7 +66,7 @@ export function WorkLogDashboard() {
     }
     
     if (statusFilter !== "all") {
-      filtered = filtered.filter((log: any) => {
+      filtered = filtered.filter((log: WorkLog) => {
         const deliveryRequest = log.deliveryRequest ? new Date(log.deliveryRequest) : null;
         switch (statusFilter) {
           case "overdue":
@@ -100,11 +102,11 @@ export function WorkLogDashboard() {
 
   // ✅ 변수들과 함수들을 Hook 이후에 배치
   const isLoading = statsLoading || logsLoading;
-  const todayDeliveryCount = stats?.todayDelivery || 0;
-  const overdueCount = stats?.overdueOrders || 0;
-  const pendingPaymentCount = stats?.pendingPayment || 0;
-  const missingFilesCount = stats?.missingFiles || 0;
-  const monthlyOrders = filteredWorkLogs || [];
+  const todayDeliveryCount = stats.todayDelivery;
+  const overdueCount = stats.overdueOrders;
+  const pendingPaymentCount = stats.pendingPayment;
+  const missingFilesCount = stats.missingFiles;
+  const monthlyOrders: WorkLog[] = filteredWorkLogs;
   
   const goToPreviousMonth = () => {
     if (selectedMonth === 1) {
@@ -332,18 +334,6 @@ export function WorkLogDashboard() {
             </Card>
           </div>
 
-          {/* 🚀 대량 업로드 */}
-          <div className="mb-8">
-            <Card className="border-dashed border-2 border-gray-200 hover:border-blue-300 transition-colors">
-              <CardContent className="p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <Package className="h-5 w-5 text-blue-600" />
-                  <h3 className="font-semibold text-gray-900">📤 노션 데이터 대량 업로드</h3>
-                </div>
-                <BulkUpload />
-              </CardContent>
-            </Card>
-          </div>
 
           {/* 통계 카드들 */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
