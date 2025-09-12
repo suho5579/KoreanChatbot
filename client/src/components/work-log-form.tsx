@@ -218,22 +218,6 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                     }}
                     initialFocus
                   />
-                  {form.watch("orderDate") && (
-                    <div className="p-2 border-t">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="w-full"
-                        onClick={() => {
-                          form.setValue("orderDate", undefined);
-                          setDatePopovers(prev => ({ ...prev, orderDate: false }));
-                        }}
-                        data-testid="clear-order-date"
-                      >
-                        선택 해제
-                      </Button>
-                    </div>
-                  )}
                 </PopoverContent>
               </Popover>
               {form.formState.errors.orderDate && (
@@ -414,7 +398,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("orderPlacedDate", undefined);
+                          form.setValue("orderPlacedDate", null);
                           setDatePopovers(prev => ({ ...prev, orderPlacedDate: false }));
                         }}
                         data-testid="clear-order-placed-date"
@@ -465,7 +449,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("fabricReceived", undefined);
+                          form.setValue("fabricReceived", null);
                           setDatePopovers(prev => ({ ...prev, fabricReceived: false }));
                         }}
                         data-testid="clear-fabric-received-date"
@@ -519,7 +503,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("deliveryRequest", undefined);
+                          form.setValue("deliveryRequest", null);
                           setDatePopovers(prev => ({ ...prev, deliveryRequest: false }));
                         }}
                         data-testid="clear-delivery-request-date"
@@ -570,7 +554,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("deliveryDate", undefined);
+                          form.setValue("deliveryDate", null);
                           setDatePopovers(prev => ({ ...prev, deliveryDate: false }));
                         }}
                         data-testid="clear-delivery-date"
