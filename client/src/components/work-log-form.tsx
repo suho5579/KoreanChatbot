@@ -32,6 +32,15 @@ interface WorkLogFormProps {
 export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Popover 상태 관리
+  const [datePopovers, setDatePopovers] = useState({
+    orderDate: false,
+    orderPlacedDate: false,
+    fabricReceived: false,
+    deliveryRequest: false,
+    deliveryDate: false
+  });
 
   const form = useForm<InsertWorkLog>({
     resolver: zodResolver(insertWorkLogSchema),
@@ -181,7 +190,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 주문날짜 */}
             <div className="space-y-2">
               <Label>주문날짜 *</Label>
-              <Popover>
+              <Popover open={datePopovers.orderDate} onOpenChange={(open) => setDatePopovers(prev => ({ ...prev, orderDate: open }))}>
                 <PopoverTrigger asChild>
                   <Button
                     variant={"outline"}
@@ -203,7 +212,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                   <CalendarComponent
                     mode="single"
                     selected={form.watch("orderDate")}
-                    onSelect={(date) => form.setValue("orderDate", date!)}
+                    onSelect={(date) => {
+                      form.setValue("orderDate", date!);
+                      setDatePopovers(prev => ({ ...prev, orderDate: false }));
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
@@ -351,7 +363,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 발주일 */}
             <div className="space-y-2">
               <Label>외주업체 발주일</Label>
-              <Popover>
+              <Popover open={datePopovers.orderPlacedDate} onOpenChange={(open) => setDatePopovers(prev => ({ ...prev, orderPlacedDate: open }))}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -373,7 +385,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                   <CalendarComponent
                     mode="single"
                     selected={form.watch("orderPlacedDate") || undefined}
-                    onSelect={(date) => form.setValue("orderPlacedDate", date || undefined)}
+                    onSelect={(date) => {
+                      form.setValue("orderPlacedDate", date || undefined);
+                      setDatePopovers(prev => ({ ...prev, orderPlacedDate: false }));
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
@@ -383,7 +398,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 원단수령일 */}
             <div className="space-y-2">
               <Label>원단수령일</Label>
-              <Popover>
+              <Popover open={datePopovers.fabricReceived} onOpenChange={(open) => setDatePopovers(prev => ({ ...prev, fabricReceived: open }))}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -405,7 +420,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                   <CalendarComponent
                     mode="single"
                     selected={form.watch("fabricReceived") || undefined}
-                    onSelect={(date) => form.setValue("fabricReceived", date || undefined)}
+                    onSelect={(date) => {
+                      form.setValue("fabricReceived", date || undefined);
+                      setDatePopovers(prev => ({ ...prev, fabricReceived: false }));
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
@@ -418,7 +436,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 출고요청일 */}
             <div className="space-y-2">
               <Label>고객 출고 요청일</Label>
-              <Popover>
+              <Popover open={datePopovers.deliveryRequest} onOpenChange={(open) => setDatePopovers(prev => ({ ...prev, deliveryRequest: open }))}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -440,7 +458,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                   <CalendarComponent
                     mode="single"
                     selected={form.watch("deliveryRequest") || undefined}
-                    onSelect={(date) => form.setValue("deliveryRequest", date || undefined)}
+                    onSelect={(date) => {
+                      form.setValue("deliveryRequest", date || undefined);
+                      setDatePopovers(prev => ({ ...prev, deliveryRequest: false }));
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
@@ -450,7 +471,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             {/* 출고일 */}
             <div className="space-y-2">
               <Label>출고일</Label>
-              <Popover>
+              <Popover open={datePopovers.deliveryDate} onOpenChange={(open) => setDatePopovers(prev => ({ ...prev, deliveryDate: open }))}>
                 <PopoverTrigger asChild>
                   <Button
                     variant="outline"
@@ -472,7 +493,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                   <CalendarComponent
                     mode="single"
                     selected={form.watch("deliveryDate") || undefined}
-                    onSelect={(date) => form.setValue("deliveryDate", date || undefined)}
+                    onSelect={(date) => {
+                      form.setValue("deliveryDate", date || undefined);
+                      setDatePopovers(prev => ({ ...prev, deliveryDate: false }));
+                    }}
                     initialFocus
                   />
                 </PopoverContent>
