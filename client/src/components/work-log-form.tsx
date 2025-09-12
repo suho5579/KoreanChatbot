@@ -500,8 +500,13 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             <div className="space-y-2">
               <Label>결제금액</Label>
               <Input
-                {...form.register("paymentAmount")}
-                placeholder="예: 1,200,000원"
+                value={form.watch("paymentAmount") || ""}
+                onChange={(e) => {
+                  const value = e.target.value.replace(/[^\d]/g, ''); // 숫자만 추출
+                  const formattedValue = value ? Number(value).toLocaleString('ko-KR') : '';
+                  form.setValue("paymentAmount", formattedValue);
+                }}
+                placeholder="예: 1,200,000"
                 data-testid="payment-amount-input"
               />
             </div>
