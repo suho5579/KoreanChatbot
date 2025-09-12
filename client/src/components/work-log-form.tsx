@@ -120,11 +120,15 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
     },
   });
 
-  // 작업일지 저장 mutation
-  const createMutation = useMutation({
+  // 작업일지 저장/수정 mutation
+  const saveMutation = useMutation({
     mutationFn: async (data: InsertWorkLog) => {
-      const response = await fetch("/api/work-logs", {
-        method: "POST",
+      const isUpdate = workLog?.id;
+      const url = isUpdate ? `/api/work-logs/${workLog.id}` : "/api/work-logs";
+      const method = isUpdate ? "PUT" : "POST";
+      
+      const response = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(data)
       });
@@ -132,9 +136,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
       return response.json();
     },
     onSuccess: () => {
+      const isUpdate = workLog?.id;
       toast({
-        title: "작업일지 저장 완료",
-        description: "새로운 작업일지가 성공적으로 저장되었습니다.",
+        title: `작업일지 ${isUpdate ? '수정' : '저장'} 완료`,
+        description: `작업일지가 성공적으로 ${isUpdate ? '수정' : '저장'}되었습니다.`,
       });
       queryClient.invalidateQueries({ queryKey: ["/api/work-logs"] });
       onSuccess?.();
@@ -150,7 +155,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
   });
 
   const onSubmit = (data: InsertWorkLog) => {
-    createMutation.mutate(data);
+    saveMutation.mutate(data);
   };
 
   const handleAddOption = async (category: string, value: string) => {
@@ -404,10 +409,10 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             )}
             <Button
               type="submit"
-              disabled={createMutation.isPending}
+              disabled={saveMutation.isPending}
               data-testid="save-work-log"
             >
-              {createMutation.isPending ? "저장 중..." : "작업일지 저장"}
+              {saveMutation.isPending ? "저장 중..." : workLog?.id ? "작업일지 수정" : "작업일지 저장"}
             </Button>
           </div>
         </form>

@@ -120,6 +120,15 @@ export class MemStorage implements IStorage {
   }
 
   async createWorkLog(data: InsertWorkLog): Promise<WorkLog> {
+    // UUID 생성 (기존 데이터와 일치하도록)
+    const generateUUID = () => {
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+        const r = Math.random() * 16 | 0;
+        const v = c == 'x' ? r : (r & 0x3 | 0x8);
+        return v.toString(16);
+      });
+    };
+
     const newLog: WorkLog = {
       ...data,
       contactName: data.contactName || null,
@@ -136,7 +145,7 @@ export class MemStorage implements IStorage {
       paymentAmount: data.paymentAmount || null,
       paymentDate: data.paymentDate || null,
       invoiceDate: data.invoiceDate || null,
-      id: `wl_${this.nextId++}`,
+      id: generateUUID(),
       createdAt: new Date(),
       updatedAt: new Date(),
     };
