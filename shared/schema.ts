@@ -46,22 +46,31 @@ export const insertWorkLogSchema = createInsertSchema(workLogs).omit({
   updatedAt: true,
 }).extend({
   customerName: z.string().min(1, "주문자명을 입력해주세요"),
-  orderChannel: z.string().optional(),
-  consultChannel: z.string().optional(),
-  productSize: z.string().optional(),
-  quantity: z.string().optional(),
+  orderChannel: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  consultChannel: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  productSize: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  quantity: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
   orderDate: z.coerce.date({
     required_error: "주문날짜를 선택해주세요",
   }),
   // 다른 날짜 필드들도 JSON 문자열에서 Date로 변환
-  deliveryRequest: z.coerce.date().optional().nullable(),
-  deliveryDate: z.coerce.date().optional().nullable(),
-  orderPlacedDate: z.coerce.date().optional().nullable(),
-  fabricReceived: z.coerce.date().optional().nullable(),
-  paymentDate: z.coerce.date().optional().nullable(),
-  invoiceDate: z.coerce.date().optional().nullable(),
+  deliveryRequest: z.preprocess(v => v == null || v === '' ? undefined : v, z.coerce.date().optional()),
+  deliveryDate: z.preprocess(v => v == null || v === '' ? undefined : v, z.coerce.date().optional()),
+  orderPlacedDate: z.preprocess(v => v == null || v === '' ? undefined : v, z.coerce.date().optional()),
+  fabricReceived: z.preprocess(v => v == null || v === '' ? undefined : v, z.coerce.date().optional()),
+  paymentDate: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  invoiceDate: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
   // 파일명 배열 (최대 10개, 각각 최대 100자)
   fileNames: z.array(z.string().max(100, "파일명은 100자 이하로 입력해주세요")).max(10, "파일명은 최대 10개까지 등록할 수 있습니다").default([]),
+  // 기타 선택적 필드들도 빈 문자열 처리
+  threadColor: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  packagingMethod: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  manufacturer: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  paymentStatus: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  paymentAmount: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  fileUploaded: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  memo: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
+  contactName: z.preprocess(v => v === '' ? undefined : v, z.string().optional()),
 });
 
 export const insertDropdownOptionSchema = createInsertSchema(dropdownOptions).omit({

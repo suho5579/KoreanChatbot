@@ -181,7 +181,14 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
   });
 
   const onSubmit = (data: InsertWorkLog) => {
+    console.log("Form submitted with data:", data);
+    console.log("Form errors:", form.formState.errors);
     saveMutation.mutate(data);
+  };
+
+  const onInvalid = (errors: any) => {
+    console.log("Form validation failed:", errors);
+    console.log("Form values:", form.getValues());
   };
 
   const handleAddOption = async (category: string, value: string) => {
@@ -201,7 +208,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
+        <form onSubmit={form.handleSubmit(onSubmit, onInvalid)} className="space-y-6">
           {/* 기본 정보 섹션 */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 주문날짜 */}
@@ -415,7 +422,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("orderPlacedDate", null);
+                          form.setValue("orderPlacedDate", undefined);
                           setDatePopovers(prev => ({ ...prev, orderPlacedDate: false }));
                         }}
                         data-testid="clear-order-placed-date"
@@ -466,7 +473,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("fabricReceived", null);
+                          form.setValue("fabricReceived", undefined);
                           setDatePopovers(prev => ({ ...prev, fabricReceived: false }));
                         }}
                         data-testid="clear-fabric-received-date"
@@ -520,7 +527,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("deliveryRequest", null);
+                          form.setValue("deliveryRequest", undefined);
                           setDatePopovers(prev => ({ ...prev, deliveryRequest: false }));
                         }}
                         data-testid="clear-delivery-request-date"
@@ -571,7 +578,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
                         variant="outline"
                         className="w-full"
                         onClick={() => {
-                          form.setValue("deliveryDate", null);
+                          form.setValue("deliveryDate", undefined);
                           setDatePopovers(prev => ({ ...prev, deliveryDate: false }));
                         }}
                         data-testid="clear-delivery-date"
