@@ -84,17 +84,19 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
     },
   });
 
-  // 파일명 배열 관리
-  const { fields: fileNameFields, append: appendFileName, remove: removeFileName } = useFieldArray<InsertWorkLog, "fileNames", "id">({
-    control: form.control,
-    name: "fileNames"
-  });
+  // 파일명 배열 관리 (watch/setValue 사용)
+  const fileNameFields = form.watch("fileNames") ?? [];
 
   // 파일명 추가 함수
   const addFileName = () => {
     if (fileNameFields.length < 10) {
-      appendFileName("");
+      form.setValue("fileNames", [...fileNameFields, ""]);
     }
+  };
+
+  // 파일명 제거 함수
+  const removeFileName = (index: number) => {
+    form.setValue("fileNames", fileNameFields.filter((_, i) => i !== index));
   };
 
   // 드롭다운 옵션들 가져오기
@@ -649,8 +651,8 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
             
             {/* 파일명 목록 */}
             <div className="space-y-3">
-              {fileNameFields.map((field, index) => (
-                <div key={field.id} className="flex gap-2 items-center">
+              {fileNameFields.map((_, index) => (
+                <div key={`file-name-${index}`} className="flex gap-2 items-center">
                   <div className="flex-1">
                     <Input
                       {...form.register(`fileNames.${index}` as const)}
