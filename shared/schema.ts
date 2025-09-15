@@ -8,11 +8,11 @@ export const workLogs = pgTable("work_logs", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   orderDate: timestamp("order_date").notNull(), // 주문날짜
   customerName: text("customer_name").notNull(), // 속성(주문자)
-  orderChannel: text("order_channel").notNull(), // 주문경로
-  consultChannel: text("consult_channel").notNull(), // 상담채널
+  orderChannel: text("order_channel"), // 주문경로
+  consultChannel: text("consult_channel"), // 상담채널
   contactName: text("contact_name"), // 대화명
-  productSize: text("product_size").notNull(), // 사이즈
-  quantity: text("quantity").notNull(), // 수량 (복잡한 형태라서 text로)
+  productSize: text("product_size"), // 사이즈
+  quantity: text("quantity"), // 수량 (복잡한 형태라서 text로)
   threadColor: text("thread_color"), // 봉제실색
   packagingMethod: text("packaging_method"), // 포장방법
   deliveryRequest: timestamp("delivery_request"), // 출고요청
@@ -46,10 +46,10 @@ export const insertWorkLogSchema = createInsertSchema(workLogs).omit({
   updatedAt: true,
 }).extend({
   customerName: z.string().min(1, "주문자명을 입력해주세요"),
-  orderChannel: z.string().min(1, "주문경로를 선택해주세요"),
-  consultChannel: z.string().min(1, "상담채널을 선택해주세요"),
-  productSize: z.string().min(1, "사이즈를 선택해주세요"),
-  quantity: z.string().min(1, "수량을 입력해주세요"),
+  orderChannel: z.string().optional(),
+  consultChannel: z.string().optional(),
+  productSize: z.string().optional(),
+  quantity: z.string().optional(),
   orderDate: z.coerce.date({
     required_error: "주문날짜를 선택해주세요",
   }),
