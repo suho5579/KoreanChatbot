@@ -428,7 +428,7 @@ export function WorkLogDashboard() {
                     <TableHeader>
                       <TableRow>
                         <TableHead className="min-w-[80px]">주문일</TableHead>
-                        <TableHead className="min-w-[100px]">주문자 및 주소</TableHead>
+                        <TableHead className="min-w-[100px]">주문자</TableHead>
                         <TableHead className="min-w-[80px]">주문경로</TableHead>
                         <TableHead className="min-w-[80px]">상담채널</TableHead>
                         <TableHead className="min-w-[80px]">대화명</TableHead>

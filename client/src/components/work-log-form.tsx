@@ -242,7 +242,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
 
             {/* 주문자 */}
             <div className="space-y-2">
-              <Label>주문자 및 주소 *</Label>
+              <Label>주문자 *</Label>
               <Input
                 {...form.register("customerName")}
                 placeholder="주문자명과 주소를 입력하세요"
