@@ -260,9 +260,9 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {/* 주문경로 */}
             <div className="space-y-2">
-              <Label>주문경로 *</Label>
+              <Label>주문경로</Label>
               <SmartDropdown
-                value={form.watch("orderChannel")}
+                value={form.watch("orderChannel") || ""}
                 onValueChange={(value) => form.setValue("orderChannel", value)}
                 options={(orderChannelOptions as any[])?.map((opt: any) => opt.value) || []}
                 onAddOption={(value) => handleAddOption("orderChannel", value)}
@@ -276,9 +276,9 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
 
             {/* 상담채널 */}
             <div className="space-y-2">
-              <Label>상담채널 *</Label>
+              <Label>상담채널</Label>
               <SmartDropdown
-                value={form.watch("consultChannel")}
+                value={form.watch("consultChannel") || ""}
                 onValueChange={(value) => form.setValue("consultChannel", value)}
                 options={(consultChannelOptions as any[])?.map((opt: any) => opt.value) || []}
                 onAddOption={(value) => handleAddOption("consultChannel", value)}
@@ -305,9 +305,9 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* 사이즈 */}
             <div className="space-y-2">
-              <Label>사이즈 *</Label>
+              <Label>사이즈</Label>
               <SmartDropdown
-                value={form.watch("productSize")}
+                value={form.watch("productSize") || ""}
                 onValueChange={(value) => form.setValue("productSize", value)}
                 options={(productSizeOptions as any[])?.map((opt: any) => opt.value) || []}
                 onAddOption={(value) => handleAddOption("productSize", value)}
@@ -321,7 +321,7 @@ export function WorkLogForm({ workLog, onClose, onSuccess }: WorkLogFormProps) {
 
             {/* 수량 */}
             <div className="space-y-2">
-              <Label>수량 *</Label>
+              <Label>수량</Label>
               <Input
                 {...form.register("quantity")}
                 placeholder="예: 1,000 (각 500장)"
